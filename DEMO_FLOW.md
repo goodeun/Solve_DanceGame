@@ -140,3 +140,14 @@ Build Settings: DemoTitle → DemoTutorial → DemoMain → DemoBoss → DemoRes
 ## 보스 등장 컷씬
 
 [`CUTSCENE_GUIDE.md`](CUTSCENE_GUIDE.md) 참고. 메뉴 `Solve/Demo/Create Boss Intro Cutscene`으로 기본 틀 생성.
+
+## 무대 연출(StageFx) / Pause 버튼
+
+`DanceSceneEnvironment` 프리펩의 `StageFx` 오브젝트에 붙어 있다. 값은 각 컴포넌트 Inspector에서 조정.
+
+- `MonitorHologramJudge`: 무대 모델의 `Monitor` 화면 앞에 월드 캔버스 → 판정(JUST!/GOOD/BAD/MISS) 홀로그램 글씨가 화면에서 튀어나온다. 셰이더 `Solve/HologramUI`.
+- `LedBillboard`: `Cube.003` 앞면 전광판. 플레이어 전용 카메라 → RenderTexture → LED 도트 셰이더 `Solve/LedScreen`(도트·스캔라인·글리치).
+- `SpectrumWall`: 무대 뒤 투명 이퀄라이저 벽. FMOD 마스터 출력 FFT → 막대(위아래) + 물결 선. 셰이더 `Solve/Spectrum`. 위치는 `Wall Position/Size`.
+- `FeverEdgeGlow`: 피버 동안 화면 테두리 흰 빛 + Bloom Volume. URP Vignette는 색을 곱하는 방식이라 흰색 테두리는 오버레이로 처리.
+- Monitor·Cube.003은 FBX 안 오브젝트라 실행 시 이름으로 찾아 카메라 쪽 면을 계산한다(모델 이름이 바뀌면 Inspector의 이름 칸 수정).
+- Pause 버튼: `PersonaButtonSkin`(PauseMenuButtons가 자동 부착). 페이즈 색·검정·흰색만 사용. 끄려면 PauseMenuButtons의 `Persona Skin` 해제.

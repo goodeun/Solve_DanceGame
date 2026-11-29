@@ -27,6 +27,8 @@ public class PauseMenuButtons : MonoBehaviour
     [SerializeField] private GameObject creditPanel;
     [Tooltip("Pause 캔버스 정렬 순서. 대사창(650)·배너·카운트다운보다 앞, 확인 팝업(2000)보다 뒤")]
     [SerializeField] private int pauseSortingOrder = 1500;
+    [Tooltip("Pause 버튼을 페르소나풍(페이즈 색·검정·흰색)으로 꾸민다(PersonaButtonSkin)")]
+    [SerializeField] private bool personaSkin = true;
     [SerializeField] private string mainConfirmMessage = "타이틀로 돌아갈까요?\n진행 중인 플레이는 저장되지 않습니다.";
 
     private Transform pauseRoot;
@@ -59,7 +61,16 @@ public class PauseMenuButtons : MonoBehaviour
         if (mainButton == null) mainButton = FindButton("Main_b");
         if (quitButton == null) quitButton = FindButton("Quit_b");
         if (quitButton == null && mainButton != null) quitButton = CreateQuitButton();
-        PauseButtonLayout.Collect(pauseRoot);
+        var buttons = PauseButtonLayout.Collect(pauseRoot);
+        if (personaSkin)
+        {
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                var skin = buttons[i].GetComponent<PersonaButtonSkin>();
+                if (skin == null) skin = buttons[i].gameObject.AddComponent<PersonaButtonSkin>();
+                skin.Init(i);
+            }
+        }
         if (optionPanel == null) optionPanel = FindChild("OptionPanel");
         if (creditPanel == null) creditPanel = FindChild("CreditPanel");
 
