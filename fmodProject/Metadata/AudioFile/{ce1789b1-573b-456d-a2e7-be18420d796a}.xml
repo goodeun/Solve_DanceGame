@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.02.00">
+	<object class="AudioFile" id="{ce1789b1-573b-456d-a2e7-be18420d796a}">
+		<property name="assetPath">
+			<value>Countdown_1.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.0999985</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>0.471995</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{53d0a260-eeea-45f3-8b57-419278651c33}</destination>
+		</relationship>
+	</object>
+</objects>

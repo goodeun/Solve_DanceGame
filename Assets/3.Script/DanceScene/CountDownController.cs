@@ -31,6 +31,9 @@ public class CountDownController : MonoBehaviour
 
         if (FindFirstObjectByType<CountdownView>() == null)
             gameObject.AddComponent<CountdownView>();
+        // 3·2·1·Go 효과음(FMOD)
+        if (GetComponent<CountdownSfx>() == null)
+            gameObject.AddComponent<CountdownSfx>();
     }
 
     public float BeatSeconds => musicClock != null ? musicClock.BeatDurationSeconds : fallbackBeatSeconds;
