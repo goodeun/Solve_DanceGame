@@ -18,7 +18,8 @@ public static class ScoreFontMenu
     // 포토샵 시안 값
     private const float TargetFontSize = 53.1f;   // 점수 글자 크기(pt ≈ px)
     private const float ShadowDistancePx = 4f;
-    private const float ShadowSizePx = 6f;
+    private const float ShadowThicknessPx = 3f;  // 번짐 없는 단색 그림자 두께(획·입체 느낌)
+    private const int MinPaddingPx = 18;          // 그림자(거리+두께)가 잘리지 않을 아틀라스 여백
     private const float ShadowAngle = -139f;      // 빛이 오는 방향. 그림자는 반대쪽
 
     [MenuItem("Solve/Demo/Create Score Shadow Material")]
@@ -51,9 +52,9 @@ public static class ScoreFontMenu
         Vector2 dir = new Vector2(-Mathf.Cos(rad), -Mathf.Sin(rad));   // 그림자 방향(위가 +Y)
         Vector2 offset = dir * ShadowDistancePx * perPixel;
 
-        // 포토샵 '크기'(번짐 6px, 스프레드 0%): 가장자리가 절반쯤 퍼지고 절반쯤 흐려지는 모양으로 근사
-        float dilate = ShadowSizePx * 0.5f * perPixel;
-        float softness = ShadowSizePx * perPixel * 0.5f;
+        // 번짐(그라데이션) 없이 딱 떨어지는 단색 그림자
+        float dilate = ShadowThicknessPx * perPixel;
+        float softness = 0f;
 
         material.EnableKeyword("UNDERLAY_ON");
         material.EnableKeyword("RATIOS_OFF");   // 위 환산식을 그대로 쓰기 위해 TMP 자동 비율 보정 끔
@@ -69,6 +70,9 @@ public static class ScoreFontMenu
         AssetDatabase.SaveAssets();
 
         bool linked = LinkToMasterCanvas(fontAsset, material);
+        string paddingNote = fontAsset.atlasPadding < MinPaddingPx
+            ? $"\n\n주의: 폰트 에셋 Padding이 {fontAsset.atlasPadding}라 그림자가 잘릴 수 있어요. 폰트 에셋의 Generation Settings에서 Padding을 {MinPaddingPx} 이상으로 바꾸고 다시 실행하세요."
+            : "";
 
         Selection.activeObject = material;
         EditorUtility.DisplayDialog("점수 그림자 머티리얼",
@@ -76,7 +80,7 @@ public static class ScoreFontMenu
             $"Underlay  Offset ({offset.x:0.###}, {offset.y:0.###})  Dilate {dilate:0.###}  Softness {softness:0.###}\n" +
             $"(샘플링 {pointSize}pt, GradientScale {gradientScale})\n\n" +
             (linked ? "MasterCanvas의 점수에 폰트와 머티리얼을 연결했어요." : "MasterCanvas에서 ScoreUI를 찾지 못했어요. Score 오브젝트의 ScoreUI에 직접 넣어 주세요.") +
-            "\n\n그림자가 너무 진하거나 얇으면 이 머티리얼의 Underlay 값을 직접 조정하면 됩니다.", "확인");
+            "\n\n그림자가 너무 진하거나 얇으면 이 머티리얼의 Underlay 값을 직접 조정하면 됩니다." + paddingNote, "확인");
     }
 
     private static bool LinkToMasterCanvas(TMP_FontAsset fontAsset, Material material)

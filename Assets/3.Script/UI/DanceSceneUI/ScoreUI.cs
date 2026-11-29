@@ -36,6 +36,8 @@ public class ScoreUI : MonoBehaviour
     [SerializeField, Min(1f)] private float leadDigitSize = 72.15f;
     [Tooltip("첫 숫자 기울기(도, +면 반시계)")]
     [SerializeField, Range(-30f, 30f)] private float leadDigitTilt = 6f;
+    [Tooltip("점수 글자 전체 기울기(도, +면 오른쪽이 올라감). 시안처럼 HUD 띠 각도에 맞추기")]
+    [SerializeField, Range(-30f, 30f)] private float textTilt = 4f;
     [SerializeField] private bool usePhaseColor = true;
     [SerializeField] private Color fallbackColor = new Color(1f, 0.25f, 0.9f, 1f);
     [SerializeField, Min(0f)] private float colorFollowSpeed = 6f;
@@ -48,8 +50,8 @@ public class ScoreUI : MonoBehaviour
     [Tooltip("첫 숫자 크기 대비 배지 크기")]
     [SerializeField] private Vector2 badgeScale = new Vector2(1.35f, 1.1f);
     [SerializeField] private Vector2 badgeOffset = new Vector2(0f, 0f);
-    [Tooltip("배지 추가 회전(첫 숫자 기울기에 더해짐)")]
-    [SerializeField, Range(-30f, 30f)] private float badgeExtraTilt = 4f;
+    [Tooltip("배지 추가 회전(점수 글자 기울기에 더해짐)")]
+    [SerializeField, Range(-30f, 30f)] private float badgeExtraTilt = 0f;
 
     [Header("Drop Shadow (TMP Underlay)")]
     [SerializeField] private bool dropShadow = true;
@@ -166,7 +168,11 @@ public class ScoreUI : MonoBehaviour
             if (scoreMaterialPreset != null && font != null) text.fontSharedMaterial = scoreMaterialPreset;
             else if (allowCodeShadow && dropShadow) ApplyShadow(text);
         }
-        if (score_t != null) score_t.fontSize = fontSize;
+        if (score_t != null)
+        {
+            score_t.fontSize = fontSize;
+            score_t.rectTransform.localRotation = Quaternion.Euler(0f, 0f, textTilt);
+        }
     }
 
     [Header("Editor Preview")]
@@ -242,8 +248,11 @@ public class ScoreUI : MonoBehaviour
 
         RectTransform rect = badge.rectTransform;
         rect.position = score_t.transform.TransformPoint(center);
-        rect.sizeDelta = new Vector2(h * 0.78f * badgeScale.x, h * badgeScale.y);
-        rect.localRotation = Quaternion.Euler(0f, 0f, leadDigitTilt + badgeExtraTilt);
+        // 스프라이트가 있으면 그 가로세로 비율을 지킨다.
+        float aspect = badge.sprite != null && badge.sprite.rect.height > 0f ? badge.sprite.rect.width / badge.sprite.rect.height : 0.78f;
+        rect.sizeDelta = new Vector2(h * badgeScale.y * aspect * (badgeScale.x / badgeScale.y), h * badgeScale.y);
+        // 배지 그림(scoreBack)은 이미 기울어진 모양이라 글자 기울기(textTilt)만 따르고, 추가 회전은 badgeExtraTilt로.
+        rect.rotation = score_t.transform.rotation * Quaternion.Euler(0f, 0f, badgeExtraTilt);
         badge.color = badgeColor;
         badge.enabled = true;
     }
