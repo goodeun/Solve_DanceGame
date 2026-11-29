@@ -94,13 +94,17 @@ public class ScoreUI : MonoBehaviour
         cachingScore = totalScore;
         if (score_t == null) return;
 
-        string formatted = Mathf.Max(0, totalScore).ToString("N0", CultureInfo.InvariantCulture);
-        // 첫 숫자만 크게·기울여서
-        score_t.text = formatted.Length > 0
+        score_t.text = Format(totalScore);
+        UpdateBadge(totalScore >= badgeThreshold);
+    }
+
+    /// <summary>쉼표 구분 + 첫 숫자만 크게·기울여서(TMP 리치 텍스트).</summary>
+    private string Format(int value)
+    {
+        string formatted = Mathf.Max(0, value).ToString("N0", CultureInfo.InvariantCulture);
+        return formatted.Length > 0
             ? $"<size={leadDigitSize.ToString(CultureInfo.InvariantCulture)}><rotate={leadDigitTilt.ToString(CultureInfo.InvariantCulture)}>{formatted[0]}</rotate></size>{formatted.Substring(1)}"
             : formatted;
-
-        UpdateBadge(totalScore >= badgeThreshold);
     }
 
     public void ShowAddedScore(int addedScore)
@@ -144,20 +148,47 @@ public class ScoreUI : MonoBehaviour
         styled = true;
 
         TMP_FontAsset font = scoreFontAsset != null ? scoreFontAsset : ResolveFont();
+        StyleTexts(font, true);
+    }
+
+    /// <summary>폰트·머티리얼·크기 등 글자 설정. 에디터 미리보기에서도 같이 쓴다(코드 그림자는 실행 중에만).</summary>
+    private void StyleTexts(TMP_FontAsset font, bool allowCodeShadow)
+    {
         foreach (TextMeshProUGUI text in new[] { score_t, addScore_t })
         {
             if (text == null) continue;
-            if (font != null) text.font = font;
+            if (font != null && text.font != font) text.font = font;
             text.fontStyle = italic ? FontStyles.Italic : FontStyles.Normal;
             text.richText = true;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
 
             if (scoreMaterialPreset != null && font != null) text.fontSharedMaterial = scoreMaterialPreset;
-            else if (dropShadow) ApplyShadow(text);
+            else if (allowCodeShadow && dropShadow) ApplyShadow(text);
         }
-        score_t.fontSize = fontSize;
+        if (score_t != null) score_t.fontSize = fontSize;
     }
+
+    [Header("Editor Preview")]
+    [Tooltip("에디터(플레이 전)에서 점수 칸에 미리 보여 줄 숫자. 0이면 미리보기 안 함")]
+    [SerializeField] private int editorPreviewScore = 1230456;
+
+#if UNITY_EDITOR
+    // 인스펙터 값을 바꾸면 플레이하지 않아도 Scene/Game 창에 바로 반영(폰트·크기·첫 숫자·그림자 머티리얼).
+    // 배지와 페이즈 색은 실행 중에만 보인다.
+    private void OnValidate()
+    {
+        if (Application.isPlaying || score_t == null || editorPreviewScore <= 0) return;
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (this == null || score_t == null || Application.isPlaying) return;
+            StyleTexts(scoreFontAsset, false);
+            score_t.text = Format(editorPreviewScore);
+            UnityEditor.EditorUtility.SetDirty(score_t);
+            if (addScore_t != null) UnityEditor.EditorUtility.SetDirty(addScore_t);
+        };
+    }
+#endif
 
     private static TMP_FontAsset ResolveFont()
     {
