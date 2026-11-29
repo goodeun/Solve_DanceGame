@@ -7,9 +7,11 @@ using UnityEngine;
 ///
 /// 사운드(FMOD)
 ///  - 마스터: bus:/ 볼륨
-///  - 음악: bus:/Music이 있으면 그 버스, 없으면 FmodMusicClock 곡 인스턴스 볼륨
+///  - 음악(BGM): bus:/BGM(예전 이름 bus:/Music도 인식)이 있으면 그 버스, 없으면 FmodMusicClock 곡 인스턴스 볼륨
 ///  - 효과음: bus:/SFX가 있으면 그 버스, 없으면 코드에서 재생하는 효과음(대사·메트로놈)에만 적용
-/// FMOD Studio에서 Music·SFX 버스를 만들고 이벤트를 연결하면 버스 쪽으로 자동 적용된다.
+/// fmodProject에 BGM·SFX 그룹 버스가 있고 곡은 BGM, 카운트다운 등 효과음은 SFX로 나간다.
+/// 새 이벤트를 만들면 FMOD Studio Mixer에서 알맞은 버스(BGM/SFX)로 보내야 옵션 볼륨이 적용된다.
+/// 뱅크가 늦게 로드돼 버스를 못 찾았으면, 곡 시작·효과음 재생 때 다시 적용한다.
 /// </summary>
 public static class GameSettings
 {
@@ -74,13 +76,26 @@ public static class GameSettings
     public static void SetMusicVolume(float value) { MusicVolume = Mathf.Clamp01(value); SaveFloat("Music", MusicVolume); ApplyAudio(); }
     public static void SetSfxVolume(float value) { SfxVolume = Mathf.Clamp01(value); SaveFloat("Sfx", SfxVolume); ApplyAudio(); }
 
+    /// <summary>버스를 아직 못 찾았으면(뱅크가 늦게 로드됨) 다시 적용한다.</summary>
+    public static void EnsureAudioApplied()
+    {
+        if (HasMusicBus && HasSfxBus) return;
+        // 버스가 끝내 없을 때(뱅크 미빌드) 매번 재시도하지 않도록 1초에 한 번만
+        if (Time.unscaledTime - lastAudioRetry < 1f) return;
+        lastAudioRetry = Time.unscaledTime;
+        ApplyAudio();
+    }
+
+    private static float lastAudioRetry = -10f;
+
     public static bool HasMusicBus { get; private set; }
     public static bool HasSfxBus { get; private set; }
 
     public static void ApplyAudio()
     {
         SetBus("bus:/", MasterVolume, out _);
-        SetBus("bus:/Music", MusicVolume, out bool music);
+        SetBus("bus:/BGM", MusicVolume, out bool music);
+        if (!music) SetBus("bus:/Music", MusicVolume, out music);
         SetBus("bus:/SFX", SfxVolume, out bool sfx);
         HasMusicBus = music;
         HasSfxBus = sfx;
@@ -112,6 +127,7 @@ public static class GameSettings
     public static void PlaySfx(string eventPath)
     {
         if (string.IsNullOrEmpty(eventPath)) return;
+        EnsureAudioApplied();
 
         try
         {

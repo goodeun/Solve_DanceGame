@@ -142,6 +142,7 @@ public class FmodMusicClock : MonoBehaviour
     public void StartMusic()
     {
         if (IsStarted || !musicInstance.isValid()) return;
+        GameSettings.EnsureAudioApplied();   // 뱅크가 늦게 로드돼 BGM 버스를 못 찾았던 경우 다시 적용
         ApplyMusicVolume();
 
         musicInstance.start();

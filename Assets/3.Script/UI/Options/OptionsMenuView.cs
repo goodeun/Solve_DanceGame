@@ -471,10 +471,11 @@ public class OptionsMenuView : MonoBehaviour
     private void BuildSound()
     {
         AddSlider("마스터 볼륨", () => GameSettings.MasterVolume, GameSettings.SetMasterVolume);
-        AddSlider("음악", () => GameSettings.MusicVolume, GameSettings.SetMusicVolume);
-        AddSlider("효과음", () => GameSettings.SfxVolume, GameSettings.SetSfxVolume);
-        if (!GameSettings.HasSfxBus)
-            AddInfo("FMOD에 SFX 버스가 없어 효과음 볼륨은 코드에서 재생하는 효과음에만 적용됩니다.");
+        AddSlider("배경음 (BGM)", () => GameSettings.MusicVolume, GameSettings.SetMusicVolume);
+        AddSlider("효과음 (SFX)", () => GameSettings.SfxVolume, GameSettings.SetSfxVolume);
+        GameSettings.EnsureAudioApplied();
+        if (!GameSettings.HasMusicBus || !GameSettings.HasSfxBus)
+            AddInfo("FMOD 뱅크에 BGM/SFX 버스가 아직 없어요. FMOD Studio에서 Build하면 버스로 적용됩니다.");
     }
 
     private void BuildGraphics()
@@ -485,6 +486,9 @@ public class OptionsMenuView : MonoBehaviour
         AddStepper("프레임 제한", FrameRateNames, () => GameSettings.FrameRateIndex, GameSettings.SetFrameRate);
         AddStepper("그래픽 품질", () => QualitySettings.names, () => GameSettings.QualityIndex >= 0 ? GameSettings.QualityIndex : QualitySettings.GetQualityLevel(), GameSettings.SetQuality);
         AddInfo("프레임 제한은 수직 동기화를 끈 경우에만 적용됩니다.");
+#if UNITY_EDITOR
+        AddInfo("(에디터) 화면 모드·해상도는 빌드한 게임에서만 바뀝니다. 나머지는 바로 적용돼요.");
+#endif
     }
 
     private void BuildGame()
