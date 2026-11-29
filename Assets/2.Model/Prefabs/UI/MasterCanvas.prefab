@@ -186,6 +186,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &387576632481649092
 GameObject:
   m_ObjectHideFlags: 0
@@ -1416,6 +1418,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6317670453054244130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664947490387343236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a0034857f074c218206e7b5735d134a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SplitBeatBounce
+  splitY: 0.5
+  topThump: {x: 0, y: -7}
+  bottomThump: {x: 0, y: 7}
+  scaleAmount: 0.008
+  scaleAxis: {x: 0.4, y: 1}
+  downbeatAccent: 1.6
+  restBeatScale: 0.55
 --- !u!1 &1704424850160882294
 GameObject:
   m_ObjectHideFlags: 0
@@ -1932,6 +1953,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ScoreUI
   score_t: {fileID: 4787327711168563973}
   addScore_t: {fileID: 9116014846604939602}
+  scoreFontAsset: {fileID: 11400000, guid: 6f418016a3c76064c986ad35cdf47fef, type: 2}
+  scoreMaterialPreset: {fileID: 2100000, guid: 116c9ba96d9643e4db4a2f9401691b9d, type: 2}
+  italic: 1
+  fontSize: 53.1
+  leadDigitSize: 72.15
+  leadDigitTilt: 6
+  usePhaseColor: 1
+  fallbackColor: {r: 1, g: 0.25, b: 0.9, a: 1}
+  colorFollowSpeed: 6
+  badgeThreshold: 1000000
+  leadBadgeSprite: {fileID: 0}
+  badgeColor: {r: 0, g: 0, b: 0, a: 1}
+  badgeScale: {x: 1.35, y: 1.1}
+  badgeOffset: {x: 0, y: 0}
+  badgeExtraTilt: 4
+  dropShadow: 1
+  shadowColor: {r: 0, g: 0, b: 0, a: 1}
+  shadowAngle: -139
+  shadowDistance: 4
+  shadowSize: 6
+  pixelToUnderlay: 0.12
+  shadowSoftness: 0.15
 --- !u!114 &6740828791230531977
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1947,6 +1990,21 @@ MonoBehaviour:
   multiplierUI: {fileID: 5309030006976827358}
   scoreUI: {fileID: 3852510976922060596}
   comboMagnificater: {fileID: 0}
+  fever: {fileID: 0}
+  pressPenalty: 0.1
+  repeatPenaltyStep: 0.05
+  maxPressPenalty: 0.4
+  bonusNext: 0.1
+  bonusOther: 0.03
+  styleBonusPerPoint: 0.01
+  gainFalloff: 1.3
+  gainCeiling: 2.5
+  maxGainBoost: 1.5
+  feverScorePerBar: 3
+  villainBaseScore: 30
+  comboBonusPerCombo: 50
+  comboBonusMaxCombo: 50
+  abcPenaltyRelief: 0.75
   isFeverTime: 0
   totalScore: 0
   keyCount: 4
@@ -2931,6 +2989,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HealthUI
   HPSlider: {fileID: 6875061613661226848}
+  maxHP: 100
+  damage: 30
+  heal: 5
+  comboAndMagnification: {fileID: 0}
 --- !u!1 &2683490292787644101
 GameObject:
   m_ObjectHideFlags: 0
@@ -3116,6 +3178,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &2888793899445686095
 GameObject:
   m_ObjectHideFlags: 0
@@ -3168,6 +3232,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &2965814659261860871
 GameObject:
   m_ObjectHideFlags: 0
@@ -4269,6 +4335,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab163014dd34f6f47acdce3bc498e269, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FeverUI
+  phaseController: {fileID: 0}
   feverGage_img: {fileID: 0}
   sphereFillCompensation: 1
 --- !u!1 &4067800772754857739
@@ -4571,6 +4638,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &4425166404694219604
 GameObject:
   m_ObjectHideFlags: 0
@@ -4896,6 +4965,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &4890610286964391078
 GameObject:
   m_ObjectHideFlags: 0
@@ -5592,6 +5663,21 @@ MonoBehaviour:
   multiplierUI: {fileID: 0}
   scoreUI: {fileID: 0}
   comboMagnificater: {fileID: 0}
+  fever: {fileID: 0}
+  pressPenalty: 0.1
+  repeatPenaltyStep: 0.05
+  maxPressPenalty: 0.4
+  bonusNext: 0.1
+  bonusOther: 0.03
+  styleBonusPerPoint: 0.01
+  gainFalloff: 1.3
+  gainCeiling: 2.5
+  maxGainBoost: 1.5
+  feverScorePerBar: 3
+  villainBaseScore: 30
+  comboBonusPerCombo: 50
+  comboBonusMaxCombo: 50
+  abcPenaltyRelief: 0.75
   isFeverTime: 0
   totalScore: 0
   keyCount: 4
@@ -5945,6 +6031,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ed0f4f3c07e249ebb23c1e461caafc15, type: 3}
   - {fileID: 21300000, guid: 49a1b87bdd674156a0aa23d77be498c0, type: 3}
   - {fileID: 21300000, guid: ea4ac69c1683425dbc5e7a97e5039fa0, type: 3}
+  keyTextColors: 010000000000000000000000000000000100000001000000
+  keyTextFont: {fileID: 0}
+  keyTextSize: 26
+  keyTextOffset: {x: 0, y: 0}
 --- !u!1 &6276993345408554967
 GameObject:
   m_ObjectHideFlags: 0
@@ -6087,6 +6177,12 @@ MonoBehaviour:
   - {fileID: 855484553641988200}
   - {fileID: 5671610991409497446}
   - {fileID: 7766510733231762593}
+  pointsLostPerBubblePerBeat: 10
+  villainFeverPointsPerBeat: 10
+  normalTripleChance: 0
+  bossTripleChance: 20
+  bossExtraBubbleChance: 15
+  bossPenaltyScale: 2
 --- !u!1 &6432244710121806182
 GameObject:
   m_ObjectHideFlags: 0
@@ -6139,6 +6235,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NegativeBubble
   bubble_img: {fileID: 0}
   text: {fileID: 0}
+  offsetY: -40
+  spineSkin: {fileID: 0}
 --- !u!1 &6515406122144434062
 GameObject:
   m_ObjectHideFlags: 0
@@ -8840,15 +8938,3 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 2997584037273780212, guid: 784a387468a97e144bef71ff7e70bf09, type: 3}
   m_PrefabInstance: {fileID: 5946062390398169215}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &6317670453054244130
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1664947490387343236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0a0034857f074c218206e7b5735d134a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SplitBeatBounce
