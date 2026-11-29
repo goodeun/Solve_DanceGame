@@ -12,13 +12,23 @@ using System.Globalization;
 /// - 백만 점 이상이면 첫 숫자 뒤에 검은 배지(스프라이트)가 깔린다
 /// - 글자색 = 현재 페이즈 색(페이즈가 바뀌면 부드럽게 따라감)
 /// - 검은 드롭 섀도(포토샵 Drop Shadow: 거리 4, 크기 6, 각도 -139)를 TMP Underlay로 흉내 낸다
-/// 폰트는 DemoUISettings.scoreSourceFont(Franklin Gothic Demi Italic)를 넣으면 그 폰트로, 없으면 기존 폰트를 기울여 쓴다.
+/// 폰트: Score Font Asset(TMP 폰트 에셋) + Score Material Preset(그림자 머티리얼)을 넣으면 그걸 쓴다.
+///   메뉴 Solve/Demo/Create Score Shadow Material로 포토샵 값(거리 4, 크기 6, 각도 -139) 그대로 프리셋을 만들고 자동 연결한다.
+///   비어 있으면 DemoUISettings.scoreSourceFont → 기존 폰트 순으로 쓰고, 그림자는 코드로 대략 입힌다.
 /// </summary>
 public class ScoreUI : MonoBehaviour
 {
 
     [SerializeField] private TextMeshProUGUI score_t;
     [SerializeField] private TextMeshProUGUI addScore_t;
+
+    [Header("Font (TMP)")]
+    [Tooltip("점수용 TMP 폰트 에셋(예: LibreFranklin-Black SDF)")]
+    [SerializeField] private TMP_FontAsset scoreFontAsset;
+    [Tooltip("드롭 섀도가 들어간 머티리얼 프리셋. 넣으면 아래 Drop Shadow(코드) 설정은 쓰지 않는다")]
+    [SerializeField] private Material scoreMaterialPreset;
+    [Tooltip("이탤릭이 아닌 폰트를 기울여 쓴다(폰트 자체가 이탤릭이면 끄기)")]
+    [SerializeField] private bool italic = true;
 
     [Header("Style (시안: Franklin Gothic Demi Italic)")]
     [SerializeField, Min(1f)] private float fontSize = 53.1f;
@@ -133,17 +143,18 @@ public class ScoreUI : MonoBehaviour
         if (styled || score_t == null) return;
         styled = true;
 
-        TMP_FontAsset font = ResolveFont();
+        TMP_FontAsset font = scoreFontAsset != null ? scoreFontAsset : ResolveFont();
         foreach (TextMeshProUGUI text in new[] { score_t, addScore_t })
         {
             if (text == null) continue;
             if (font != null) text.font = font;
-            // 이탤릭 폰트 파일이 없으면 기존 폰트를 기울여서
-            text.fontStyle = font != null ? FontStyles.Normal : (FontStyles.Italic | FontStyles.Bold);
+            text.fontStyle = italic ? FontStyles.Italic : FontStyles.Normal;
             text.richText = true;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
-            if (dropShadow) ApplyShadow(text);
+
+            if (scoreMaterialPreset != null && font != null) text.fontSharedMaterial = scoreMaterialPreset;
+            else if (dropShadow) ApplyShadow(text);
         }
         score_t.fontSize = fontSize;
     }
@@ -248,6 +259,15 @@ public class ScoreUI : MonoBehaviour
         generatedBadge = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         return generatedBadge;
     }
+
+#if UNITY_EDITOR
+    /// <summary>에디터 메뉴(점수 그림자 머티리얼 만들기)에서 폰트·프리셋을 연결한다.</summary>
+    public void EditorSetFont(TMP_FontAsset fontAsset, Material preset)
+    {
+        scoreFontAsset = fontAsset;
+        scoreMaterialPreset = preset;
+    }
+#endif
 
     #region 디버그
 
