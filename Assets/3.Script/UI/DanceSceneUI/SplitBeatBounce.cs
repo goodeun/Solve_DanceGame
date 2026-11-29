@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// - 위쪽 조각은 아래로 '쿵', 아래쪽 조각은 위로 '쿵' (화면 안쪽으로 눌리는 느낌)
 /// - 크기 변화는 아주 미세하게, 화면 가장자리를 기준점으로 커져서 바깥 모양이 어긋나지 않는다
 /// 원본 Image는 숨기고, 같은 스프라이트를 RectMask2D로 반씩 잘라 보여 준다. 박자 계산은 BeatBounce를 그대로 쓴다.
+/// 원본 Image의 색·스프라이트가 바뀌면(PhaseController의 페이즈 색 등) 매 프레임 두 조각에 그대로 따라 입힌다.
 /// </summary>
 [RequireComponent(typeof(Image))]
 public class SplitBeatBounce : MonoBehaviour
@@ -27,6 +28,8 @@ public class SplitBeatBounce : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float restBeatScale = 0.55f;
 
     private bool built;
+    private Image source;
+    private Image topCopy, bottomCopy;
 
     private void Awake() => Build();
 
@@ -35,7 +38,7 @@ public class SplitBeatBounce : MonoBehaviour
         if (built) return;
         built = true;
 
-        var source = GetComponent<Image>();
+        source = GetComponent<Image>();
         var rect = (RectTransform)transform;
         Vector2 size = rect.rect.size;
         if (size.x <= 0f || size.y <= 0f) size = rect.sizeDelta;
@@ -44,13 +47,29 @@ public class SplitBeatBounce : MonoBehaviour
         var whole = GetComponent<BeatBounce>();
         if (whole != null) whole.enabled = false;
 
-        CreateHalf("Top", source, size, true);
-        CreateHalf("Bottom", source, size, false);
+        topCopy = CreateHalf("Top", source, size, true);
+        bottomCopy = CreateHalf("Bottom", source, size, false);
 
         source.enabled = false;
     }
 
-    private void CreateHalf(string name, Image source, Vector2 size, bool top)
+    // 페이즈 색 등 원본에 들어오는 변화를 조각에 따라 입힌다.
+    private void LateUpdate()
+    {
+        if (source == null) return;
+        Sync(topCopy);
+        Sync(bottomCopy);
+    }
+
+    private void Sync(Image copy)
+    {
+        if (copy == null) return;
+        if (copy.color != source.color) copy.color = source.color;
+        if (copy.sprite != source.sprite) copy.sprite = source.sprite;
+        if (copy.material != source.material) copy.material = source.material;
+    }
+
+    private Image CreateHalf(string name, Image source, Vector2 size, bool top)
     {
         // 잘라 보여 줄 영역(원본 사각형 안에서 위 또는 아래)
         var maskGo = new GameObject(name, typeof(RectTransform), typeof(RectMask2D));
@@ -81,5 +100,6 @@ public class SplitBeatBounce : MonoBehaviour
         var bounce = maskGo.AddComponent<BeatBounce>();
         bounce.Configure(scaleAmount, scaleAxis, top ? topThump : bottomThump, downbeatAccent, restBeatScale);
         bounce.Rebase();
+        return copy;
     }
 }
