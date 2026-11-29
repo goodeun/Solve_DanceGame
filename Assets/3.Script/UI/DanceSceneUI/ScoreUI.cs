@@ -4,27 +4,93 @@ using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
 using TMPro;
+using System.Globalization;
 
+/// <summary>
+/// 인게임 점수 표시.
+/// - 쉼표 구분(1,230,456). 첫 숫자만 더 크고 살짝 기울어진다(Lead Digit)
+/// - 백만 점 이상이면 첫 숫자 뒤에 검은 배지(스프라이트)가 깔린다
+/// - 글자색 = 현재 페이즈 색(페이즈가 바뀌면 부드럽게 따라감)
+/// - 검은 드롭 섀도(포토샵 Drop Shadow: 거리 4, 크기 6, 각도 -139)를 TMP Underlay로 흉내 낸다
+/// 폰트는 DemoUISettings.scoreSourceFont(Franklin Gothic Demi Italic)를 넣으면 그 폰트로, 없으면 기존 폰트를 기울여 쓴다.
+/// </summary>
 public class ScoreUI : MonoBehaviour
 {
 
     [SerializeField] private TextMeshProUGUI score_t;
     [SerializeField] private TextMeshProUGUI addScore_t;
 
+    [Header("Style (시안: Franklin Gothic Demi Italic)")]
+    [SerializeField, Min(1f)] private float fontSize = 53.1f;
+    [Tooltip("첫 숫자 크기")]
+    [SerializeField, Min(1f)] private float leadDigitSize = 72.15f;
+    [Tooltip("첫 숫자 기울기(도, +면 반시계)")]
+    [SerializeField, Range(-30f, 30f)] private float leadDigitTilt = 6f;
+    [SerializeField] private bool usePhaseColor = true;
+    [SerializeField] private Color fallbackColor = new Color(1f, 0.25f, 0.9f, 1f);
+    [SerializeField, Min(0f)] private float colorFollowSpeed = 6f;
+
+    [Header("Lead Badge (백만 점 이상일 때 첫 숫자 뒤)")]
+    [SerializeField] private int badgeThreshold = 1000000;
+    [Tooltip("비우면 기울어진 검은 사각형을 자동으로 만든다")]
+    [SerializeField] private Sprite leadBadgeSprite;
+    [SerializeField] private Color badgeColor = Color.black;
+    [Tooltip("첫 숫자 크기 대비 배지 크기")]
+    [SerializeField] private Vector2 badgeScale = new Vector2(1.35f, 1.1f);
+    [SerializeField] private Vector2 badgeOffset = new Vector2(0f, 0f);
+    [Tooltip("배지 추가 회전(첫 숫자 기울기에 더해짐)")]
+    [SerializeField, Range(-30f, 30f)] private float badgeExtraTilt = 4f;
+
+    [Header("Drop Shadow (TMP Underlay)")]
+    [SerializeField] private bool dropShadow = true;
+    [SerializeField] private Color shadowColor = Color.black;
+    [Tooltip("포토샵 각도(빛이 오는 방향). 그림자는 반대쪽으로 진다")]
+    [SerializeField] private float shadowAngle = -139f;
+    [Tooltip("포토샵 거리(px)")]
+    [SerializeField, Min(0f)] private float shadowDistance = 4f;
+    [Tooltip("포토샵 크기(px) → 그림자 두께")]
+    [SerializeField, Min(0f)] private float shadowSize = 6f;
+    [Tooltip("px → TMP Underlay 단위 환산(폰트·아틀라스에 따라 다름, 화면 보고 조정)")]
+    [SerializeField, Min(0.001f)] private float pixelToUnderlay = 0.12f;
+    [SerializeField, Range(0f, 1f)] private float shadowSoftness = 0.15f;
+
     private int cachingScore;
     private Vector2 addScore_ancore;
     private Sequence seq;
+
+    private bool styled;
+    private Image badge;
+    private Color currentColor;
+    private bool hasColor;
+    private static Sprite generatedBadge;
+    private static TMP_FontAsset scoreFont;
+
     private void OnEnable()
     {
+        ApplyStyle();
         addScore_ancore = addScore_t.transform.position;
-        score_t.text = "0";
+        ScoreUpdate(0);
         addScore_t.text = "0";
         addScore_t.alpha = 0f;
     }
+
+    private void OnDisable()
+    {
+        if (badge != null) badge.enabled = false;
+    }
+
     public void ScoreUpdate(int totalScore)
     {
-        score_t.text = $"{totalScore:N0}";
         cachingScore = totalScore;
+        if (score_t == null) return;
+
+        string formatted = Mathf.Max(0, totalScore).ToString("N0", CultureInfo.InvariantCulture);
+        // 첫 숫자만 크게·기울여서
+        score_t.text = formatted.Length > 0
+            ? $"<size={leadDigitSize.ToString(CultureInfo.InvariantCulture)}><rotate={leadDigitTilt.ToString(CultureInfo.InvariantCulture)}>{formatted[0]}</rotate></size>{formatted.Substring(1)}"
+            : formatted;
+
+        UpdateBadge(totalScore >= badgeThreshold);
     }
 
     public void ShowAddedScore(int addedScore)
@@ -39,6 +105,148 @@ public class ScoreUI : MonoBehaviour
         seq.Append(addScore_t.transform.DOMove(new Vector2(addScore_ancore.x, addScore_ancore.y - 5f), 0.2f))
             .Join(addScore_t.DOFade(1f, 0.2f))
             .Append(addScore_t.DOFade(0f, 0.3f));
+    }
+
+    private void Update()
+    {
+        if (score_t == null) return;
+
+        Color target = fallbackColor;
+        if (usePhaseColor && PhaseController.Instance != null) target = PhaseController.Instance.CurrentBaseColor;
+        target.a = 1f;
+
+        if (!hasColor) { currentColor = target; hasColor = true; }
+        else currentColor = Color.Lerp(currentColor, target, 1f - Mathf.Exp(-colorFollowSpeed * Time.unscaledDeltaTime));
+
+        if (score_t.color != currentColor) score_t.color = currentColor;
+        if (addScore_t != null)
+        {
+            float a = addScore_t.alpha;
+            addScore_t.color = new Color(currentColor.r, currentColor.g, currentColor.b, a);
+        }
+    }
+
+    // ================= Style =================
+
+    private void ApplyStyle()
+    {
+        if (styled || score_t == null) return;
+        styled = true;
+
+        TMP_FontAsset font = ResolveFont();
+        foreach (TextMeshProUGUI text in new[] { score_t, addScore_t })
+        {
+            if (text == null) continue;
+            if (font != null) text.font = font;
+            // 이탤릭 폰트 파일이 없으면 기존 폰트를 기울여서
+            text.fontStyle = font != null ? FontStyles.Normal : (FontStyles.Italic | FontStyles.Bold);
+            text.richText = true;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            if (dropShadow) ApplyShadow(text);
+        }
+        score_t.fontSize = fontSize;
+    }
+
+    private static TMP_FontAsset ResolveFont()
+    {
+        if (scoreFont != null) return scoreFont;
+        DemoUISettings settings = DemoUI.Settings;
+        if (settings == null || settings.scoreSourceFont == null) return null;
+        scoreFont = TMP_FontAsset.CreateFontAsset(settings.scoreSourceFont);
+        return scoreFont;
+    }
+
+    private void ApplyShadow(TMP_Text text)
+    {
+        // 글자마다 따로 쓰도록 머티리얼 인스턴스(fontMaterial)에 Underlay를 켠다.
+        Material material = text.fontMaterial;
+        if (material == null) return;
+
+        float rad = shadowAngle * Mathf.Deg2Rad;
+        // 포토샵 각도는 빛이 오는 방향 → 그림자는 반대쪽(화면 좌표, y 위쪽)
+        Vector2 dir = new Vector2(-Mathf.Cos(rad), -Mathf.Sin(rad));
+        Vector2 offset = dir * shadowDistance * pixelToUnderlay;
+
+        material.EnableKeyword("UNDERLAY_ON");
+        material.SetColor("_UnderlayColor", shadowColor);
+        material.SetFloat("_UnderlayOffsetX", Mathf.Clamp(offset.x, -1f, 1f));
+        material.SetFloat("_UnderlayOffsetY", Mathf.Clamp(offset.y, -1f, 1f));
+        material.SetFloat("_UnderlayDilate", Mathf.Clamp(shadowSize * pixelToUnderlay, -1f, 1f));
+        material.SetFloat("_UnderlaySoftness", shadowSoftness);
+    }
+
+    // ================= Badge =================
+
+    private void UpdateBadge(bool show)
+    {
+        if (!show)
+        {
+            if (badge != null) badge.enabled = false;
+            return;
+        }
+
+        EnsureBadge();
+        score_t.ForceMeshUpdate();
+        TMP_TextInfo info = score_t.textInfo;
+        if (info == null || info.characterCount == 0) { badge.enabled = false; return; }
+
+        TMP_CharacterInfo lead = info.characterInfo[0];
+        Vector3 bl = lead.bottomLeft, tr = lead.topRight;
+        Vector3 center = (bl + tr) * 0.5f + (Vector3)badgeOffset;
+        Vector2 size = new Vector2(Mathf.Abs(tr.x - bl.x), Mathf.Abs(tr.y - bl.y));
+        // 숫자 '1'처럼 폭이 좁은 글자도 배지는 일정한 모양이 되도록 높이 기준
+        float h = Mathf.Max(size.y, leadDigitSize * 0.7f);
+
+        RectTransform rect = badge.rectTransform;
+        rect.position = score_t.transform.TransformPoint(center);
+        rect.sizeDelta = new Vector2(h * 0.78f * badgeScale.x, h * badgeScale.y);
+        rect.localRotation = Quaternion.Euler(0f, 0f, leadDigitTilt + badgeExtraTilt);
+        badge.color = badgeColor;
+        badge.enabled = true;
+    }
+
+    private void EnsureBadge()
+    {
+        if (badge != null) return;
+
+        // 점수 글자 뒤에 깔리도록 형제 중 바로 앞에 둔다.
+        var go = new GameObject("LeadBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(score_t.transform.parent, false);
+        rect.SetSiblingIndex(score_t.transform.GetSiblingIndex());
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+
+        badge = go.GetComponent<Image>();
+        badge.raycastTarget = false;
+        badge.sprite = leadBadgeSprite != null ? leadBadgeSprite : GeneratedBadge();
+        badge.type = Image.Type.Simple;
+    }
+
+    /// <summary>임시 배지: 오른쪽으로 기운 검은 평행사변형(모서리 살짝 부드럽게).</summary>
+    private static Sprite GeneratedBadge()
+    {
+        if (generatedBadge != null) return generatedBadge;
+        const int size = 128;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float u = (x + 0.5f) / size * 2f - 1f;
+            float v = (y + 0.5f) / size * 2f - 1f;
+            float slanted = u - v * 0.18f;                    // 위로 갈수록 오른쪽으로 기움
+            float dx = 0.8f - Mathf.Abs(slanted);
+            float dy = 0.95f - Mathf.Abs(v);
+            float edge = Mathf.Min(dx, dy);
+            byte a = (byte)(Mathf.Clamp01(edge * size * 0.5f) * 255f);
+            pixels[y * size + x] = new Color32(255, 255, 255, a);
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply();
+        generatedBadge = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        return generatedBadge;
     }
 
     #region 디버그
@@ -59,7 +267,7 @@ public class ScoreUI : MonoBehaviour
 
         yield return new WaitForSeconds(3f);
 
-        ScoreUpdate(13000);
+        ScoreUpdate(1230456);
     }
 
     #endregion
