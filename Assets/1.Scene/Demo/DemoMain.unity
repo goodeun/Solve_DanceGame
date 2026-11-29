@@ -1847,6 +1847,10 @@ PrefabInstance:
       propertyPath: m_text
       value: "\uB10C \uB098\uAC00\uB77C"
       objectReference: {fileID: 0}
+    - target: {fileID: 3852510976922060596, guid: a8eed0a971e8c164b82c30305c2aafcd, type: 3}
+      propertyPath: leadBadgeSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 138049c4aa7a82144af488120a017f30, type: 3}
     - target: {fileID: 4275578891703109165, guid: a8eed0a971e8c164b82c30305c2aafcd, type: 3}
       propertyPath: m_LocalRotation.w
       value: 0.7071068
@@ -3245,6 +3249,63 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3611823210090535785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5565271181952268228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6d5e25297ca40cb97f0060e0b850bb9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PausePresentation
+  playerAnimator: {fileID: 0}
+  rigWorldPosition: {x: 0, y: -3000, z: 0}
+  portraitFov: 18
+  portraitYaw: 24
+  portraitPitch: 4
+  cropBottom: 0.38
+  cropTopMargin: 0.14
+  renderTextureSize: {x: 1024, y: 1280}
+  subMenuCropBottom: 0.58
+  subMenuYaw: -18
+  subMenuShotDuration: 0.25
+  creditDanceState: Credit_Dance
+  creditDanceFallback: Fever_Loop
+  creditCropBottom: -0.18
+  creditTopMargin: 0.4
+  creditSidePadding: 0.8
+  creditYaw: 18
+  enterState: Pause_Enter
+  enterStateFallback: Fever_Finish
+  loopState: Pause_Loop
+  loopStateFallback: Idle
+  motionCrossFade: 0.12
+  characterPosition: {x: -430, y: -20}
+  characterSize: {x: 820, y: 1025}
+  characterTilt: -3
+  titlePosition: {x: 330, y: 360}
+  slashAngle: 24
+  backPanelAngle: -14
+  dimColor: {r: 0.06, g: 0, b: 0.08, a: 0.68}
+  backPanelColor: {r: 0.55, g: 0.02, b: 0.38, a: 0.92}
+  slashColor: {r: 1, g: 0.18, b: 0.78, a: 1}
+  accentColor: {r: 0.25, g: 0.9, b: 1, a: 1}
+  patternColor: {r: 1, g: 1, b: 1, a: 0.07}
+  titleColor: {r: 1, g: 1, b: 1, a: 1}
+  backPanelSprite: {fileID: 0}
+  slashSprite: {fileID: 0}
+  titleSprite: {fileID: 0}
+  characterOverlaySprite: {fileID: 0}
+  patternTexture: {fileID: 0}
+  enterDuration: 0.5
+  exitDuration: 0.2
+  titleText: PAUSE
+  breatheOnLastBpm: 1
+  animateButtons: 1
+  buttonStagger: 0.045
 --- !u!114 &4384299852061755709
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3262,6 +3323,9 @@ MonoBehaviour:
   optionButton: {fileID: 0}
   creditButton: {fileID: 0}
   mainButton: {fileID: 0}
+  quitButton: {fileID: 0}
+  quitLabel: Quit
+  quitConfirmMessage: "\uAC8C\uC784\uC744 \uC885\uB8CC\uD560\uAE4C\uC694?"
   optionPanel: {fileID: 0}
   creditPanel: {fileID: 0}
   pauseSortingOrder: 1500
@@ -3283,6 +3347,7 @@ MonoBehaviour:
   rhythmWheel: {fileID: 0}
   countDownCon: {fileID: 0}
   hudManager: {fileID: 0}
+  presentation: {fileID: 0}
 --- !u!1 &5565271181952268228
 GameObject:
   m_ObjectHideFlags: 0
@@ -3409,18 +3474,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
---- !u!114 &3611823210090535785
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5565271181952268228}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6d5e25297ca40cb97f0060e0b850bb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PausePresentation
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
