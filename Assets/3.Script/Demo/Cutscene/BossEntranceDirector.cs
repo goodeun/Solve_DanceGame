@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Cinemachine;
 using UnityEngine;
 
 /// <summary>
@@ -61,6 +62,9 @@ public class BossEntranceDirector : MonoBehaviour
     [SerializeField] private float closeHeight = 0.82f;
     [SerializeField] private float closeSide = 0.22f;
     [SerializeField, Range(0f, 1.2f)] private float closeLook = 0.84f;
+    [Tooltip("얼굴(Close Look 지점)이 화면 세로 어디에 오게 할지(0 = 아래, 0.5 = 가운데, 1 = 위). " +
+             "대사창이 화면 아래 약 30%를 가리므로 0.62 정도면 입까지 보이고 턱은 살짝 걸친다")]
+    [SerializeField, Range(0.3f, 0.9f)] private float closeFaceScreenY = 0.62f;
 
     [Header("Lights (컷씬 동안만)")]
     [Tooltip("보스가 멈추는 곳(경로 끝)을 위에서 비추는 스포트 라이트 → 바닥에 둥근 빛 웅덩이")]
@@ -280,7 +284,14 @@ public class BossEntranceDirector : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, forward);
         Vector3 cam = basePos + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
         Vector3 look = basePos + Vector3.up * closeLook * walkerHeight;
-        closeCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+
+        // 얼굴을 화면 중앙이 아닌 closeFaceScreenY 높이에 두려면 카메라를 그만큼 아래로 숙인다.
+        float fov = 32f;
+        var vcam = closeCamera.GetComponent<CinemachineCamera>();
+        if (vcam != null && vcam.Lens.FieldOfView > 1f) fov = vcam.Lens.FieldOfView;
+        float pitch = Mathf.Atan((closeFaceScreenY - 0.5f) * 2f * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
+        Quaternion rotation = Quaternion.LookRotation(look - cam, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
+        closeCamera.SetPositionAndRotation(cam, rotation);
     }
 
     /// <summary>보스의 실제 위치·정면. 컷씬 경로가 계산한 값을 우선(Timeline 애니메이션이 위치를 덮어쓰는 순간에도 정확).</summary>
