@@ -142,6 +142,13 @@ public class LightController : MonoBehaviour
         if (phaseController == null)
             return;
 
+        if (phase == Phase.Villain)
+        {
+            ApplyRandomPhaseColors(clubLightMaterials);
+            ApplyRandomPhaseColors(subLightMaterials);
+            return;
+        }
+
         int topSlot;
         int bottomSlot;
         switch (phase)
@@ -158,10 +165,6 @@ public class LightController : MonoBehaviour
                 topSlot = 2;
                 bottomSlot = 3;
                 break;
-            case Phase.Villain:
-                topSlot = 1;
-                bottomSlot = 3;
-                break;
             default:
                 return;
         }
@@ -170,6 +173,17 @@ public class LightController : MonoBehaviour
         Color bottomColor = GetPhaseColorSlot(bottomSlot);
         ApplyColor(clubLightMaterials, topColor);
         ApplyColor(subLightMaterials, bottomColor);
+    }
+
+    private void ApplyRandomPhaseColors(List<Material> materials)
+    {
+        Color[] colors = phaseController.phase_Colors;
+        if (colors == null || colors.Length == 0)
+            return;
+
+        foreach (Material material in materials)
+            if (material != null)
+                material.SetColor(ColorId, colors[Random.Range(0, colors.Length)]);
     }
 
     private Color GetPhaseColorSlot(int slot)
