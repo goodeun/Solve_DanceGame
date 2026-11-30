@@ -81,6 +81,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 466
+--- !u!114 &-3417991671214300854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Metronome
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Metronome
+  Guid:
+    Data1: 1719966659
+    Data2: 1232869490
+    Data3: -1551552079
+    Data4: -1266681936
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 332329
 --- !u!114 &-2715908917786720371
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -96,10 +123,10 @@ MonoBehaviour:
   Path: fmodProject/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639316344067054424
+  lastModified: 639316379684778064
   FileSizes:
   - Name: Desktop
-    Value: 1044
+    Value: 1138
   Exists: 1
 --- !u!114 &-591080829842003045
 MonoBehaviour:
@@ -150,13 +177,42 @@ MonoBehaviour:
   - {fileID: -4809223069332738687}
   - {fileID: -591080829842003045}
   - {fileID: -7908231849366626809}
+  - {fileID: -3417991671214300854}
+  - {fileID: 441579362882392128}
   EditorParameters: []
   MasterBanks:
   - {fileID: 6689248142398619745}
   StringsBanks:
   - {fileID: -2715908917786720371}
-  cacheTime: 639316355075843102
+  cacheTime: 639316379684778064
   cacheVersion: 131637
+--- !u!114 &441579362882392128
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Villain Stage
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Villain Stage
+  Guid:
+    Data1: 1977923858
+    Data2: 1180014926
+    Data3: 1848853892
+    Data4: -1185831412
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 170034
 --- !u!114 &6689248142398619745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -172,7 +228,7 @@ MonoBehaviour:
   Path: fmodProject/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639316344067044429
+  lastModified: 639316379684746821
   FileSizes:
   - Name: Desktop
     Value: 1340
@@ -192,10 +248,10 @@ MonoBehaviour:
   Path: fmodProject/Build/Desktop/Bank A.bank
   Name: Bank A
   StudioPath: bank:/Bank A
-  lastModified: 639316355075843102
+  lastModified: 639316379684656613
   FileSizes:
   - Name: Desktop
-    Value: 7532096
+    Value: 14763264
   Exists: 1
 --- !u!114 &6970186046689790111
 MonoBehaviour:

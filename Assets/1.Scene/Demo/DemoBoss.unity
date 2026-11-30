@@ -1342,7 +1342,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FmodMusicClock
   autoStart: 1
   phase: {fileID: 627529760}
-  musicEventPath: 'event:/RetroVision - Puzzle (2024 Edit) [NCS Release]'
+  musicEventPath: event:/Villain Stage
   beatOffsetSeconds: 0
   bpm: 128
   autoPhaseFromBpm: 0
@@ -2672,11 +2672,13 @@ MonoBehaviour:
   pushStrength: 1.3
   pushSpeed: 8
   randomSeed: 7
+  cameraClearance: 0.5
   tiltCameraName: Cam1_Wide
   tiltStart: 0
   tiltDuration: 6.5
   cameraAhead: 1.5
   cameraHeight: 0.12
+  cameraEndHeight: 0.8
   cameraSide: 0.25
   tiltCurve:
     serializedVersion: 2
@@ -2702,6 +2704,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  hardCutBetweenShots: 1
   lookFrom: 0.02
   lookTo: 0.9
   closeCameraName: Cam2_Close
@@ -2709,6 +2712,20 @@ MonoBehaviour:
   closeHeight: 0.82
   closeSide: 0.22
   closeLook: 0.84
+  closeFaceScreenY: 0.62
+  useLights: 1
+  keyColor: {r: 1, g: 0.92, b: 0.85, a: 1}
+  keyStrength: 1.6
+  keyAngle: 42
+  keyHeight: 2.4
+  keyForward: 0.7
+  faceColor: {r: 1, g: 0.95, b: 0.92, a: 1}
+  faceStrength: 0.9
+  closeUpBoost: 1.7
+  closeUpTime: 6.5
+  faceForward: 0.6
+  faceHeight: 0.9
+  lightFadeIn: 0.8
   faceMeshName: Body
   expressionBlend: 0.25
   expressions:
@@ -2718,6 +2735,7 @@ MonoBehaviour:
     shapes: Angry=55, MouthSmile=80
   - time: 6.6
     shapes: Joy=100, MouthJoy=100
+  cameraFollowSharpness: 3
 --- !u!23 &1714488040 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 755778836208131331, guid: c5f41ba45700a7c4b858250056fe9f39, type: 3}
