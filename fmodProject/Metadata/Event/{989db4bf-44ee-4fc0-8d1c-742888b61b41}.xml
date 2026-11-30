@@ -2,7 +2,7 @@
 <objects serializationModel="Studio.02.02.00">
 	<object class="Event" id="{989db4bf-44ee-4fc0-8d1c-742888b61b41}">
 		<property name="name">
-			<value>RetroVision - Puzzle (2024 Edit) [NCS Release]</value>
+			<value>Main Stage</value>
 		</property>
 		<property name="outputFormat">
 			<value>1</value>

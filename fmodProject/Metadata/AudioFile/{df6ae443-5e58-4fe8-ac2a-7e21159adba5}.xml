@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.02.00">
+	<object class="AudioFile" id="{df6ae443-5e58-4fe8-ac2a-7e21159adba5}">
+		<property name="assetPath">
+			<value>2AM.mp3</value>
+		</property>
+		<property name="isStreaming">
+			<value>true</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.0999985</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>199.57551020408164</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{53d0a260-eeea-45f3-8b57-419278651c33}</destination>
+		</relationship>
+	</object>
+</objects>
