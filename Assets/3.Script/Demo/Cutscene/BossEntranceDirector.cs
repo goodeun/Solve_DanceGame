@@ -110,6 +110,13 @@ public class BossEntranceDirector : MonoBehaviour
     private Transform closeCamera;
     private Light keyLight, faceLight;
     private CinemachineBrain brain;
+    // 샷 방향(컷씬 시작 때 한 번 정함). 보스가 경로 모퉁이에서 방향을 틀거나 도착해 돌아서도 카메라가 휘둘리지 않게.
+    private Vector3 shotForward = Vector3.back;   // 클로즈업: 멈춘 뒤 바라보는 방향
+    private Vector3 tiltForward = Vector3.back;   // 롱샷: 걸어오는 방향과 멈춘 뒤 방향의 중간(걷는 동안·멈춘 뒤 모두 얼굴이 보이게)
+    private Vector3 tiltCamPos;
+    private bool tiltCamPlaced;
+    [Tooltip("롱샷 카메라가 보스 위치를 따라가는 부드러움(클수록 바로 따라감)")]
+    [SerializeField, Min(0.1f)] private float cameraFollowSharpness = 3f;
     private CinemachineBlendDefinition savedBlend;
     private bool blendSaved;
     private float keyIntensity, faceIntensity, lightLevel;
@@ -158,6 +165,9 @@ public class BossEntranceDirector : MonoBehaviour
         face = FindFace();
         SpawnCrowd();
         if (useLights) BuildLights();
+        shotForward = ShotForward(out Vector3 walkDir);
+        tiltForward = (shotForward + walkDir).sqrMagnitude > 0.01f ? (shotForward + walkDir).normalized : shotForward;
+        tiltCamPlaced = false;
         if (hardCutBetweenShots) SetHardCut(true);
     }
 
@@ -280,18 +290,23 @@ public class BossEntranceDirector : MonoBehaviour
         float t = Mathf.Clamp01((time - tiltStart) / tiltDuration);
         float k = tiltCurve.Evaluate(t);
 
-        WalkerPose(out Vector3 basePos, out Vector3 forward);
+        WalkerPose(out Vector3 basePos, out _);
+        Vector3 forward = tiltForward;
         Vector3 side = Vector3.Cross(Vector3.up, forward);
 
-        Vector3 cam = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
+        // 카메라는 고정된 샷 방향에서 보스 위치만 부드럽게 따라간다(회전으로 휘둘리지 않음).
+        Vector3 target = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
+        if (!tiltCamPlaced) { tiltCamPos = target; tiltCamPlaced = true; }
+        else tiltCamPos = Vector3.Lerp(tiltCamPos, target, 1f - Mathf.Exp(-cameraFollowSharpness * Time.deltaTime));
         Vector3 look = basePos + Vector3.up * Mathf.Lerp(lookFrom, lookTo, k) * walkerHeight;
-        tiltCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+        tiltCamera.SetPositionAndRotation(tiltCamPos, Quaternion.LookRotation(look - tiltCamPos, Vector3.up));
     }
 
     private void UpdateClose()
     {
         if (closeCamera == null || !closeCamera.gameObject.activeInHierarchy) return;
-        WalkerPose(out Vector3 basePos, out Vector3 forward);
+        WalkerPose(out Vector3 basePos, out _);
+        Vector3 forward = shotForward;
         Vector3 side = Vector3.Cross(Vector3.up, forward);
         Vector3 cam = basePos + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
         Vector3 look = basePos + Vector3.up * closeLook * walkerHeight;
@@ -303,6 +318,19 @@ public class BossEntranceDirector : MonoBehaviour
         float pitch = Mathf.Atan((closeFaceScreenY - 0.5f) * 2f * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
         Quaternion rotation = Quaternion.LookRotation(look - cam, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
         closeCamera.SetPositionAndRotation(cam, rotation);
+    }
+
+    /// <summary>샷 방향: 보스가 멈춘 뒤 바라보는 곳(LookTarget) 쪽, 없으면 경로 전체 방향.</summary>
+    private Vector3 ShotForward(out Vector3 walkDirection)
+    {
+        List<Vector3> path = PathPoints();
+        Vector3 dir = path.Count >= 2 ? path[path.Count - 1] - path[0] : Vector3.back;
+        dir.y = 0f;
+        walkDirection = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.back;
+        Transform lookTarget = StageFace.FindByName("LookTarget", transform);
+        if (lookTarget != null && path.Count > 0) dir = lookTarget.position - path[path.Count - 1];
+        dir.y = 0f;
+        return dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.back;
     }
 
     /// <summary>보스의 실제 위치·정면. 컷씬 경로가 계산한 값을 우선(Timeline 애니메이션이 위치를 덮어쓰는 순간에도 정확).</summary>
