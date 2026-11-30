@@ -728,6 +728,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhaseController
   phase: 3
+  cycleImagesDuringVillainPhase: 1
+  villainImageColorCycleInterval: 1
   scoreManager: {fileID: 932935787}
   renderers:
   - {fileID: 718809897}

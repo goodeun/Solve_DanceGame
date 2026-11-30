@@ -926,6 +926,8 @@ MonoBehaviour:
   - {fileID: 1967054538}
   - {fileID: 1923099137}
   - {fileID: 545363681616962640}
+  cycleImagesDuringVillainPhase: 1
+  villainImageColorCycleInterval: 5
   popButton: {fileID: 1923512459}
   hipHopButton: {fileID: 1196529658}
   technoButton: {fileID: 1060495397}
