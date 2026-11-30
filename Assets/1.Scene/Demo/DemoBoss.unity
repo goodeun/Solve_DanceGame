@@ -2677,6 +2677,7 @@ MonoBehaviour:
   tiltDuration: 5.6
   cameraAhead: 1.5
   cameraHeight: 0.12
+  cameraEndHeight: 0.8
   cameraSide: 0.25
   tiltCurve:
     serializedVersion: 2

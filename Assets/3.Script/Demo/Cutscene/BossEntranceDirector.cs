@@ -51,8 +51,10 @@ public class BossEntranceDirector : MonoBehaviour
     [SerializeField, Min(0.1f)] private float tiltDuration = 5.6f;
     [Tooltip("카메라가 라이벌 앞쪽에 있는 거리(키 배수)")]
     [SerializeField] private float cameraAhead = 1.5f;
-    [Tooltip("카메라 높이(키 배수, 낮을수록 올려다봄)")]
+    [Tooltip("카메라 시작 높이(키 배수, 발 근처에서 출발)")]
     [SerializeField] private float cameraHeight = 0.12f;
+    [Tooltip("카메라 끝 높이(키 배수). 틸트와 함께 카메라도 이 높이까지 올라간다(크레인 업)")]
+    [SerializeField] private float cameraEndHeight = 0.8f;
     [SerializeField] private float cameraSide = 0.25f;
     [Tooltip("올라가는 속도 곡선: 일정하게 올라가다 얼굴에서 부드럽게 멈춤")]
     [SerializeField] private AnimationCurve tiltCurve = new AnimationCurve(new Keyframe(0f, 0f, 1.3f, 1.3f), new Keyframe(1f, 1f, 0f, 0f));
@@ -168,7 +170,7 @@ public class BossEntranceDirector : MonoBehaviour
         face = FindFace();
         shotForward = ShotForward(out Vector3 walkDir);
         walkSide = Vector3.Cross(Vector3.up, walkDir).normalized;
-        tiltForward = (shotForward + walkDir).sqrMagnitude > 0.01f ? (shotForward + walkDir).normalized : shotForward;
+        tiltForward = walkDir; // 롱샷: 보스가 걸어오는 방향의 정면(걷는 동안 앞모습이 보이게)
         SpawnCrowd();
         if (useLights) BuildLights();
         tiltCamPlaced = false;
@@ -349,7 +351,8 @@ public class BossEntranceDirector : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, forward);
 
         // 카메라는 고정된 샷 방향에서 보스 위치만 부드럽게 따라간다(회전으로 휘둘리지 않음).
-        Vector3 target = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
+        float height = Mathf.Lerp(cameraHeight, cameraEndHeight, k); // 틸트와 함께 카메라도 올라간다
+        Vector3 target = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * height * walkerHeight;
         if (!tiltCamPlaced) { tiltCamPos = target; tiltCamPlaced = true; }
         else tiltCamPos = Vector3.Lerp(tiltCamPos, target, 1f - Mathf.Exp(-cameraFollowSharpness * Time.deltaTime));
         Vector3 look = basePos + Vector3.up * Mathf.Lerp(lookFrom, lookTo, k) * walkerHeight;
