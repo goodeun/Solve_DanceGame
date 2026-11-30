@@ -62,6 +62,29 @@ public class BossEntranceDirector : MonoBehaviour
     [SerializeField] private float closeSide = 0.22f;
     [SerializeField, Range(0f, 1.2f)] private float closeLook = 0.84f;
 
+    [Header("Lights (컷씬 동안만)")]
+    [Tooltip("보스가 멈추는 곳(경로 끝)을 위에서 비추는 스포트 라이트 → 바닥에 둥근 빛 웅덩이")]
+    [SerializeField] private bool useLights = true;
+    [SerializeField] private Color keyColor = new Color(1f, 0.92f, 0.85f, 1f);
+    [Tooltip("모델 크기와 상관없이 같은 밝기가 되도록 거리²를 곱해 쓴다")]
+    [SerializeField, Min(0f)] private float keyStrength = 1.6f;
+    [SerializeField, Range(10f, 120f)] private float keyAngle = 42f;
+    [Tooltip("스포트 라이트 높이(키 배수)")]
+    [SerializeField] private float keyHeight = 2.4f;
+    [Tooltip("스포트 라이트를 앞(관객·카메라 쪽)으로 당기는 거리(키 배수)")]
+    [SerializeField] private float keyForward = 0.7f;
+    [Space]
+    [Tooltip("얼굴 앞 포인트 라이트(표정이 잘 보이게)")]
+    [SerializeField] private Color faceColor = new Color(1f, 0.95f, 0.92f, 1f);
+    [SerializeField, Min(0f)] private float faceStrength = 0.9f;
+    [Tooltip("클로즈업 때 얼굴 라이트 배수")]
+    [SerializeField, Min(1f)] private float closeUpBoost = 1.7f;
+    [Tooltip("클로즈업이 시작되는 Timeline 시간(초)")]
+    [SerializeField] private float closeUpTime = 6.5f;
+    [SerializeField] private float faceForward = 0.6f;
+    [SerializeField] private float faceHeight = 0.9f;
+    [SerializeField, Min(0.05f)] private float lightFadeIn = 0.8f;
+
     [Header("Expression (얼굴)")]
     [Tooltip("얼굴 블렌드셰이프가 있는 메시 이름")]
     [SerializeField] private string faceMeshName = "Body";
@@ -77,6 +100,8 @@ public class BossEntranceDirector : MonoBehaviour
     private GameObject crowdRoot;
     private Transform tiltCamera;
     private Transform closeCamera;
+    private Light keyLight, faceLight;
+    private float keyIntensity, faceIntensity, lightLevel;
     private SkinnedMeshRenderer face;
     private readonly Dictionary<int, float> faceCurrent = new Dictionary<int, float>();
     private readonly Dictionary<int, float> faceTarget = new Dictionary<int, float>();
@@ -121,6 +146,7 @@ public class BossEntranceDirector : MonoBehaviour
         closeCamera = StageFace.FindByName(closeCameraName, transform);
         face = FindFace();
         SpawnCrowd();
+        if (useLights) BuildLights();
     }
 
     private void HandleFinished()
@@ -128,6 +154,9 @@ public class BossEntranceDirector : MonoBehaviour
         running = false;
         if (crowdRoot != null) Destroy(crowdRoot);
         crowd.Clear();
+        if (keyLight != null) Destroy(keyLight.gameObject);
+        if (faceLight != null) Destroy(faceLight.gameObject);
+        keyLight = faceLight = null;
     }
 
     private void LateUpdate()
@@ -138,6 +167,7 @@ public class BossEntranceDirector : MonoBehaviour
         UpdateTilt(time);
         UpdateClose();
         UpdateFace(time);
+        UpdateLights(time);
     }
 
     // ================= Crowd =================
@@ -267,6 +297,68 @@ public class BossEntranceDirector : MonoBehaviour
         forward.y = 0f;
         if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
         forward.Normalize();
+    }
+
+    // ================= Lights =================
+
+    private void BuildLights()
+    {
+        List<Vector3> path = PathPoints();
+        if (path.Count == 0) return;
+        Vector3 end = path[path.Count - 1];
+
+        // 멈춘 뒤 바라보는 방향(LookTarget, 없으면 마지막 진행 방향)
+        Vector3 facing = path.Count >= 2 ? path[path.Count - 1] - path[path.Count - 2] : Vector3.back;
+        Transform lookTarget = StageFace.FindByName("LookTarget", transform);
+        if (lookTarget != null) facing = lookTarget.position - end;
+        facing.y = 0f;
+        facing = facing.sqrMagnitude > 0.001f ? facing.normalized : Vector3.back;
+
+        float h = walkerHeight;
+        var parent = new GameObject("CutsceneLights").transform;
+        parent.SetParent(transform, false);
+
+        // 키 라이트: 끝점 위·앞에서 가슴 쪽을 비춰 바닥에 빛 웅덩이(멈추는 곳이 빛의 중심)
+        Vector3 keyPos = end + Vector3.up * keyHeight * h + facing * keyForward * h;
+        Vector3 keyAim = end + Vector3.up * 0.45f * h;
+        keyLight = NewLight("BossKeySpot", parent, LightType.Spot, keyColor, keyPos);
+        keyLight.transform.rotation = Quaternion.LookRotation(keyAim - keyPos);
+        keyLight.spotAngle = keyAngle;
+        keyLight.innerSpotAngle = keyAngle * 0.55f;
+        float keyDistance = Vector3.Distance(keyPos, keyAim);
+        keyLight.range = keyDistance * 2.2f;
+        keyIntensity = keyStrength * keyDistance * keyDistance;
+
+        // 얼굴 라이트: 끝점에서 얼굴 앞
+        Vector3 facePos = end + Vector3.up * faceHeight * h + facing * faceForward * h;
+        faceLight = NewLight("BossFaceLight", parent, LightType.Point, faceColor, facePos);
+        faceLight.range = h * 1.3f;
+        faceIntensity = faceStrength * faceLight.range * faceLight.range * 0.25f;
+
+        lightLevel = 0f;
+        keyLight.intensity = faceLight.intensity = 0f;
+    }
+
+    private static Light NewLight(string name, Transform parent, LightType type, Color color, Vector3 position)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+        var light = go.AddComponent<Light>();
+        light.type = type;
+        light.color = color;
+        light.shadows = LightShadows.None;
+        light.renderMode = LightRenderMode.ForcePixel;
+        return light;
+    }
+
+    private void UpdateLights(float time)
+    {
+        if (keyLight == null) return;
+        lightLevel = Mathf.MoveTowards(lightLevel, 1f, Time.deltaTime / lightFadeIn);
+        float boost = time >= closeUpTime ? closeUpBoost : 1f;
+        keyLight.intensity = keyIntensity * lightLevel;
+        faceLight.intensity = Mathf.Lerp(faceLight.intensity, faceIntensity * boost * lightLevel, 1f - Mathf.Exp(-4f * Time.deltaTime));
     }
 
     // ================= Face =================
