@@ -18,6 +18,8 @@ public class MonitorHologramJudge : MonoBehaviour
     [SerializeField, Range(0f, 2f)] private float hoverDistance = 0.35f;
     [Tooltip("글씨 크기(화면 세로 대비)")]
     [SerializeField, Range(0.1f, 2f)] private float textHeight = 0.55f;
+    [Tooltip("글씨 세로 위치(화면 세로 대비, +면 위로)")]
+    [SerializeField, Range(-0.5f, 0.5f)] private float textOffsetY = 0.1f;
 
     [Header("Labels")]
     [SerializeField] private string justLabel = "JUST!";
@@ -100,18 +102,19 @@ public class MonitorHologramJudge : MonoBehaviour
         group.alpha = 1f;
         main.rectTransform.anchoredPosition3D = Vector3.zero;
         var label = (RectTransform)main.transform.parent;
-        label.anchoredPosition3D = new Vector3(0f, 0f, 0f);
+        float lift = canvasSize.y * textOffsetY;
+        label.anchoredPosition3D = new Vector3(0f, lift, 0f);
         label.localScale = Vector3.one * 0.3f;
         beam.rectTransform.localScale = new Vector3(1f, 0f, 1f);
 
         // UI는 -Z가 바깥(화면 앞)
         seq = DOTween.Sequence().SetLink(gameObject)
-            .Append(label.DOAnchorPos3D(new Vector3(0f, 0f, -hover), 0.12f).SetEase(Ease.OutCubic))
+            .Append(label.DOAnchorPos3D(new Vector3(0f, lift, -hover), 0.12f).SetEase(Ease.OutCubic))
             .Join(label.DOScale(scale, 0.12f).SetEase(Ease.OutBack, 2.5f))
             .Join(beam.rectTransform.DOScaleY(1f, 0.1f).SetEase(Ease.OutQuad))
             .AppendInterval(holdSeconds)
             .Append(group.DOFade(0f, fadeSeconds))
-            .Join(label.DOAnchorPos3D(new Vector3(0f, canvasSize.y * 0.08f, -hover * 1.3f), fadeSeconds));
+            .Join(label.DOAnchorPos3D(new Vector3(0f, lift + canvasSize.y * 0.08f, -hover * 1.3f), fadeSeconds));
     }
 
     // ================= Build =================

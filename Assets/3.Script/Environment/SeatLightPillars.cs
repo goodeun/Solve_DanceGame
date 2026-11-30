@@ -14,8 +14,8 @@ public class SeatLightPillars : MonoBehaviour
     [SerializeField, Range(0.5f, 1f)] private float inset = 0.82f;
     [Tooltip("밝기 배수(바닥 빛기둥 대비). 기둥이 크니 낮게")]
     [SerializeField, Range(0.05f, 1.5f)] private float intensityScale = 0.35f;
-    [Tooltip("박자마다 '팟팟' 밝기 점멸 세기(0 = 없음, 0.3 = 박 사이에 30%까지 어두워짐. 꺼지지는 않음)")]
-    [SerializeField, Range(0f, 1f)] private float beatFlicker = 0.3f;
+    [Tooltip("박자마다 '팟팟' 밝기 점멸 세기(0 = 없음, 0.65 = 박 사이에 65%까지 어두워짐. 꺼지지는 않음)")]
+    [SerializeField, Range(0f, 1f)] private float beatFlicker = 0.65f;
     [SerializeField] private Color fallbackColor = new Color(1f, 0.2f, 0.8f, 1f);
 
     private StageController stage;

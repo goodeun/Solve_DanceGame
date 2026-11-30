@@ -182,8 +182,9 @@ public class FloorLightPillar : MonoBehaviour
         }
         float env = 1f;
         if (timing.TryGetCurrentBeatTiming(timing.ElapsedSeconds, out int beat, out float offset, out float duration) && duration > 0f)
-            env = Mathf.Exp(-6f * Mathf.Clamp01(offset / duration)); // 박 시작에 1 → 빠르게 줄어듦
-        float factor = 1f - beatFlicker * (1f - env);
+            env = Mathf.Exp(-9f * Mathf.Clamp01(offset / duration)); // 박 시작에 1 → 빠르게 줄어듦(팟!)
+        // 박 사이엔 beatFlicker만큼 어둡고, 박 순간엔 조금 더 밝게 번쩍
+        float factor = (1f - beatFlicker * (1f - env)) * (1f + 0.35f * env);
         material.SetColor(ColorId, baseColor * factor);
     }
 
