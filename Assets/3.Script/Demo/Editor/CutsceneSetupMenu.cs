@@ -154,6 +154,12 @@ public static class CutsceneSetupMenu
         cutscene.EditorSetup(director, onlyObjects, moves, cues);
         EditorUtility.SetDirty(cutscene);
 
+        // 관객 무리·틸트업 롱샷·표정
+        var entrance = root.AddComponent<BossEntranceDirector>();
+        entrance.EditorSetup(cutscene, rival != null ? rival.transform : null,
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/2.Model/Prefabs/Audience.prefab"));
+        EditorUtility.SetDirty(entrance);
+
         // 에디터에서는 켜 두어 Timeline 미리보기로 볼 수 있게 한다. 플레이하면 TimelineCutscene이 시작 시 끄고, 재생할 때 켠다.
 
         // ---------- 보스 흐름에 연결 ----------

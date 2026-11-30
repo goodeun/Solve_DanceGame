@@ -32,6 +32,17 @@ public class DemoUISettings : ScriptableObject
     [Tooltip("Spine 대사창 프리펩(SkeletonGraphic + SpineBubbleSkin). 넣으면 대사창 이미지 대신 쓴다. SPINE_BUBBLE_GUIDE.md 참고")]
     public GameObject dialogueBoxSpinePrefab;
 
+    [Header("Loading Screen (씬 전환 비동기 로딩)")]
+    public bool useLoadingScreen = true;
+    [Tooltip("실루엣으로 춤출 캐릭터(Player 프리펩). 게임 스크립트는 떼고 쓴다")]
+    public GameObject loadingCharacterPrefab;
+    public Color loadingBackground = new Color(0.25f, 0.85f, 1f);
+    [Tooltip("춤 상태 이름(크레딧과 같은 상태). 없으면 대체 상태")]
+    public string loadingDanceState = "Credit_Dance";
+    public string loadingDanceFallback = "Fever_Loop";
+    [Tooltip("로딩이 빨리 끝나도 이만큼은 보여 준다(초)")]
+    [Min(0f)] public float loadingMinSeconds = 1.2f;
+
     [Header("Scene Names (Build Settings에 등록된 이름)")]
     public string titleScene = "DemoTitle";
     public string tutorialScene = "DemoTutorial";

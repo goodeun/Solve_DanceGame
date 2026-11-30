@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 보스 등장 컷씬 연출 보조(BossIntroCutscene에 붙는다).
+/// 1) 관객 무리: 컷씬 동안 라이벌이 걸어갈 경로(TimelineCutscene Moves의 점들) 주변에 관객(Audience 프리펩)을 세우고,
+///    라이벌이 지나가면 양옆으로 밀려나며(비틀) 라이벌을 가리키거나 놀라 뛴다. 컷씬이 끝나면 지운다.
+/// 2) 틸트업 롱샷: 지정한 컷씬 카메라를 라이벌 앞 낮은 곳에 두고 발 → 머리로 천천히 올려다본다.
+/// 3) 표정: 라이벌 얼굴 블렌드셰이프(MINIUS: Jito, Smile, Joy, Angry, Surprised, Sad + Mouth…)를 시간에 맞춰 바꾼다.
+/// 모든 크기는 라이벌 키 기준이라 모델 크기와 상관없이 맞는다. 시간은 Timeline 시간(대사 중엔 멈춤).
+/// </summary>
+[DefaultExecutionOrder(-50)] // Cinemachine Brain보다 먼저 카메라 위치를 정한다
+public class BossEntranceDirector : MonoBehaviour
+{
+    [Serializable]
+    public class Expression
+    {
+        [Tooltip("Timeline 시간(초)")] public float time;
+        [Tooltip("블렌드셰이프 이름=값(0~100) 목록. 예: Jito=100, MouthSmile=60")]
+        public string shapes = "Jito=100";
+    }
+
+    [SerializeField] private TimelineCutscene cutscene;
+    [Tooltip("걸어 나오는 라이벌(비우면 이름 WalkingRival)")]
+    [SerializeField] private Transform walker;
+
+    [Header("Crowd (관객 무리)")]
+    [SerializeField] private GameObject audiencePrefab;
+    [SerializeField, Range(0, 40)] private int crowdCount = 16;
+    [Tooltip("경로 양옆 폭(라이벌 키 배수)")]
+    [SerializeField, Min(0.1f)] private float crowdWidth = 2.4f;
+    [Tooltip("경로 중 관객이 서 있는 구간(0 = 출발, 1 = 도착)")]
+    [SerializeField] private Vector2 crowdRange = new Vector2(0.15f, 0.92f);
+    [Tooltip("관객 키 = 라이벌 키 × 이 값")]
+    [SerializeField, Range(0.3f, 1.5f)] private float audienceHeightRatio = 0.85f;
+    [Tooltip("밀어내는 반경(라이벌 키 배수)")]
+    [SerializeField, Min(0.05f)] private float pushRadius = 0.55f;
+    [SerializeField, Min(0f)] private float pushStrength = 1.3f;
+    [SerializeField, Min(0.1f)] private float pushSpeed = 8f;
+    [SerializeField] private int randomSeed = 7;
+
+    [Header("Tilt-up Shot (발 → 머리 롱샷)")]
+    [Tooltip("틸트업을 할 컷씬 카메라 이름")]
+    [SerializeField] private string tiltCameraName = "Cam1_Wide";
+    [SerializeField] private float tiltStart = 0f;
+    [SerializeField, Min(0.1f)] private float tiltDuration = 6.5f;
+    [Tooltip("카메라가 라이벌 앞쪽에 있는 거리(키 배수)")]
+    [SerializeField] private float cameraAhead = 1.5f;
+    [Tooltip("카메라 높이(키 배수, 낮을수록 올려다봄)")]
+    [SerializeField] private float cameraHeight = 0.12f;
+    [SerializeField] private float cameraSide = 0.25f;
+    [SerializeField] private AnimationCurve tiltCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [SerializeField, Range(0f, 1f)] private float lookFrom = 0.02f;
+    [SerializeField, Range(0f, 1.2f)] private float lookTo = 0.9f;
+
+    [Header("Close-up (얼굴 클로즈업, 경로 끝에서 라이벌을 따라감)")]
+    [SerializeField] private string closeCameraName = "Cam2_Close";
+    [Tooltip("라이벌 앞쪽 거리(키 배수)")]
+    [SerializeField] private float closeAhead = 0.75f;
+    [SerializeField] private float closeHeight = 0.82f;
+    [SerializeField] private float closeSide = 0.22f;
+    [SerializeField, Range(0f, 1.2f)] private float closeLook = 0.84f;
+
+    [Header("Expression (얼굴)")]
+    [Tooltip("얼굴 블렌드셰이프가 있는 메시 이름")]
+    [SerializeField] private string faceMeshName = "Body";
+    [SerializeField, Min(0.01f)] private float expressionBlend = 0.25f;
+    [SerializeField] private List<Expression> expressions = new List<Expression>
+    {
+        new Expression { time = 0f, shapes = "Jito=100, MouthSmile=35" },     // 시큰둥하게 비웃으며 걸어 나옴
+        new Expression { time = 5.2f, shapes = "Angry=55, MouthSmile=80" },   // 관객을 밀치고 나와 도발
+        new Expression { time = 6.6f, shapes = "Joy=100, MouthJoy=100" },     // 클로즈업: 씩 웃음
+    };
+
+    private readonly List<CrowdMember> crowd = new List<CrowdMember>();
+    private GameObject crowdRoot;
+    private Transform tiltCamera;
+    private Transform closeCamera;
+    private SkinnedMeshRenderer face;
+    private readonly Dictionary<int, float> faceCurrent = new Dictionary<int, float>();
+    private readonly Dictionary<int, float> faceTarget = new Dictionary<int, float>();
+    private float walkerHeight = 2f;
+    private bool running;
+
+    private class CrowdMember
+    {
+        public Transform t;
+        public Animator animator;
+        public Vector3 home;
+        public Vector3 offset;
+        public Quaternion homeRotation;
+        public bool reacted;
+    }
+
+    private void Awake()
+    {
+        if (cutscene == null) cutscene = GetComponent<TimelineCutscene>();
+        if (walker == null) walker = StageFace.FindByName("WalkingRival", transform);
+    }
+
+    private void OnEnable()
+    {
+        if (cutscene == null) return;
+        cutscene.Started += HandleStarted;
+        cutscene.Finished += HandleFinished;
+    }
+
+    private void OnDisable()
+    {
+        if (cutscene == null) return;
+        cutscene.Started -= HandleStarted;
+        cutscene.Finished -= HandleFinished;
+    }
+
+    private void HandleStarted()
+    {
+        running = true;
+        if (walker != null) walkerHeight = Mathf.Max(0.3f, MeasureHeight(walker.gameObject));
+        tiltCamera = StageFace.FindByName(tiltCameraName, transform);
+        closeCamera = StageFace.FindByName(closeCameraName, transform);
+        face = FindFace();
+        SpawnCrowd();
+    }
+
+    private void HandleFinished()
+    {
+        running = false;
+        if (crowdRoot != null) Destroy(crowdRoot);
+        crowd.Clear();
+    }
+
+    private void LateUpdate()
+    {
+        if (!running || cutscene == null || walker == null) return;
+        float time = (float)cutscene.CurrentTime;
+        UpdateCrowd();
+        UpdateTilt(time);
+        UpdateClose();
+        UpdateFace(time);
+    }
+
+    // ================= Crowd =================
+
+    private void SpawnCrowd()
+    {
+        if (audiencePrefab == null || crowdCount <= 0) return;
+        List<Vector3> path = PathPoints();
+        if (path.Count < 2) return;
+
+        crowdRoot = new GameObject("CutsceneCrowd");
+        crowdRoot.transform.SetParent(transform, false);
+        crowdRoot.SetActive(false); // 스크립트가 깨기 전에 떼어 내려고 비활성으로 만든다
+
+        var random = new System.Random(randomSeed);
+        Vector3 lookTarget = path[path.Count - 1] + (path[path.Count - 1] - path[0]);
+        for (int i = 0; i < crowdCount; i++)
+        {
+            float along = Mathf.Lerp(crowdRange.x, crowdRange.y, (i + (float)random.NextDouble()) / crowdCount);
+            Vector3 p = Sample(path, along, out Vector3 dir);
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            // 가운데(라이벌이 지나갈 길)에도 몇 명 서 있게 해서 밀치고 나오게 한다
+            float lateral = ((float)random.NextDouble() * 2f - 1f) * crowdWidth * 0.5f * walkerHeight;
+            Vector3 pos = p + side * lateral + dir * ((float)random.NextDouble() - 0.5f) * walkerHeight * 0.3f;
+
+            GameObject member = Instantiate(audiencePrefab, crowdRoot.transform);
+            member.transform.position = pos;
+            Vector3 facing = lookTarget - pos;
+            facing.y = 0f;
+            if (facing.sqrMagnitude > 0.001f) member.transform.rotation = Quaternion.LookRotation(facing) * Quaternion.Euler(0f, (float)random.NextDouble() * 50f - 25f, 0f);
+            foreach (MonoBehaviour mb in member.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
+
+            crowd.Add(new CrowdMember
+            {
+                t = member.transform,
+                animator = member.GetComponentInChildren<Animator>(),
+                home = pos,
+                homeRotation = member.transform.rotation,
+            });
+        }
+
+        crowdRoot.SetActive(true);
+
+        // 키 맞추기
+        foreach (CrowdMember m in crowd)
+        {
+            float h = MeasureHeight(m.t.gameObject);
+            if (h > 0.01f) m.t.localScale *= walkerHeight * audienceHeightRatio / h;
+            if (m.animator != null) m.animator.Play("Idle", 0, (float)random.NextDouble());
+        }
+    }
+
+    private void UpdateCrowd()
+    {
+        float radius = pushRadius * walkerHeight;
+        Vector3 w = walker.position;
+        float dt = Time.deltaTime;
+        foreach (CrowdMember m in crowd)
+        {
+            if (m.t == null) continue;
+            Vector3 from = m.home + m.offset - w;
+            from.y = 0f;
+            float d = from.magnitude;
+            if (d < radius)
+            {
+                // 라이벌 반대쪽으로 밀려난다(밀린 만큼은 그대로 남는다)
+                Vector3 dir = d > 0.001f ? from / d : Vector3.right;
+                m.offset += dir * (radius - d) * pushStrength * Mathf.Clamp01(pushSpeed * dt);
+                if (!m.reacted)
+                {
+                    m.reacted = true;
+                    if (m.animator != null) m.animator.CrossFadeInFixedTime(UnityEngine.Random.value < 0.5f ? "Pointing Forward" : "Joyful Jump", 0.15f, 0);
+                }
+            }
+
+            m.t.position = Vector3.Lerp(m.t.position, m.home + m.offset, 1f - Mathf.Exp(-pushSpeed * dt));
+
+            // 밀린 사람은 라이벌 쪽을 돌아본다
+            if (m.reacted)
+            {
+                Vector3 look = w - m.t.position;
+                look.y = 0f;
+                if (look.sqrMagnitude > 0.001f)
+                    m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-3f * dt));
+            }
+        }
+    }
+
+    // ================= Tilt-up =================
+
+    private void UpdateTilt(float time)
+    {
+        if (tiltCamera == null || !tiltCamera.gameObject.activeInHierarchy) return;
+
+        float t = Mathf.Clamp01((time - tiltStart) / tiltDuration);
+        float k = tiltCurve.Evaluate(t);
+
+        Vector3 forward = walker.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
+        forward.Normalize();
+        Vector3 side = Vector3.Cross(Vector3.up, forward);
+
+        Vector3 basePos = walker.position;
+        Vector3 cam = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
+        Vector3 look = basePos + Vector3.up * Mathf.Lerp(lookFrom, lookTo, k) * walkerHeight;
+        tiltCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+    }
+
+    private void UpdateClose()
+    {
+        if (closeCamera == null || !closeCamera.gameObject.activeInHierarchy) return;
+        Vector3 forward = walker.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
+        forward.Normalize();
+        Vector3 side = Vector3.Cross(Vector3.up, forward);
+        Vector3 cam = walker.position + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
+        Vector3 look = walker.position + Vector3.up * closeLook * walkerHeight;
+        closeCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+    }
+
+    // ================= Face =================
+
+    private SkinnedMeshRenderer FindFace()
+    {
+        if (walker == null) return null;
+        foreach (SkinnedMeshRenderer r in walker.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            if (r.name == faceMeshName && r.sharedMesh != null && r.sharedMesh.blendShapeCount > 0) return r;
+        foreach (SkinnedMeshRenderer r in walker.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            if (r.sharedMesh != null && r.sharedMesh.GetBlendShapeIndex("Smile") >= 0) return r;
+        return null;
+    }
+
+    private void UpdateFace(float time)
+    {
+        if (face == null || expressions.Count == 0) return;
+
+        Expression current = null;
+        foreach (Expression e in expressions)
+            if (e != null && time >= e.time && (current == null || e.time >= current.time)) current = e;
+        if (current == null) return;
+
+        // 목표 표정 계산(목록에 없는 셰이프는 0으로)
+        foreach (int key in new List<int>(faceTarget.Keys)) faceTarget[key] = 0f;
+        foreach (string part in current.shapes.Split(','))
+        {
+            string[] kv = part.Split('=');
+            if (kv.Length != 2) continue;
+            int index = face.sharedMesh.GetBlendShapeIndex(kv[0].Trim());
+            if (index < 0 || !float.TryParse(kv[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float value)) continue;
+            faceTarget[index] = value;
+        }
+
+        float k = 1f - Mathf.Exp(-Time.deltaTime / expressionBlend * 3f);
+        foreach (KeyValuePair<int, float> pair in faceTarget)
+        {
+            faceCurrent.TryGetValue(pair.Key, out float now);
+            now = Mathf.Lerp(now, pair.Value, k);
+            faceCurrent[pair.Key] = now;
+            face.SetBlendShapeWeight(pair.Key, now);
+        }
+    }
+
+    // ================= Helpers =================
+
+    private List<Vector3> PathPoints()
+    {
+        var list = new List<Vector3>();
+        Transform pathRoot = StageFace.FindByName("RivalPath", transform);
+        if (pathRoot != null)
+            foreach (Transform child in pathRoot) list.Add(child.position);
+        if (list.Count < 2 && walker != null)
+        {
+            list.Clear();
+            list.Add(walker.position - walker.forward * walkerHeight * 3f);
+            list.Add(walker.position);
+        }
+        return list;
+    }
+
+    private static Vector3 Sample(List<Vector3> points, float t, out Vector3 direction)
+    {
+        float total = 0f;
+        for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]);
+        float target = total * Mathf.Clamp01(t);
+        direction = Vector3.forward;
+        for (int i = 1; i < points.Count; i++)
+        {
+            float len = Vector3.Distance(points[i - 1], points[i]);
+            direction = (points[i] - points[i - 1]);
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
+            if (target <= len || i == points.Count - 1)
+                return Vector3.Lerp(points[i - 1], points[i], len > 0f ? Mathf.Clamp01(target / len) : 1f);
+            target -= len;
+        }
+        return points[points.Count - 1];
+    }
+
+    private static float MeasureHeight(GameObject go)
+    {
+        bool any = false;
+        Bounds b = default;
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+        {
+            if (r is ParticleSystemRenderer) continue;
+            if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+        }
+        return any ? b.size.y : 0f;
+    }
+
+#if UNITY_EDITOR
+    public void EditorSetup(TimelineCutscene playable, Transform walking, GameObject audience)
+    {
+        cutscene = playable;
+        walker = walking;
+        audiencePrefab = audience;
+    }
+#endif
+}

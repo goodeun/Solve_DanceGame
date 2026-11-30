@@ -87,6 +87,14 @@ public static class SceneFlow
         // 이전 씬의 HUD가 남아 있으면 다음 씬의 HUD가 파괴되므로 전환 전에 해제한다.
         HUDManager.ReleaseForSceneChange();
 
+        // 비동기 로딩 화면(시안 바탕 + 춤추는 실루엣 + NEXT ▶)
+        DemoUISettings settings = DemoUI.Settings;
+        if (settings != null && settings.useLoadingScreen)
+        {
+            LoadingScreen.Load(sceneName);
+            return;
+        }
+
         SceneManager.LoadScene(sceneName);
     }
 

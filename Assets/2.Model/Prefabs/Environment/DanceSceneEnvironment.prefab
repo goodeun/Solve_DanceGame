@@ -570,6 +570,9 @@ MonoBehaviour:
   lowerRenderer: {fileID: 7629693183583055243}
   emissionColorProperty: _EmissionColor
   emissionIntensityMultiplier: 2
+  rivalPointThreshold: 100
+  playerPointThreshold: 200
+  maxPlayerPoints: 300
 --- !u!114 &5806303755375826166
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2103,6 +2106,9 @@ MonoBehaviour:
   lowerRenderer: {fileID: 4229674098482076957}
   emissionColorProperty: _EmissionColor
   emissionIntensityMultiplier: 2
+  rivalPointThreshold: 100
+  playerPointThreshold: 200
+  maxPlayerPoints: 300
 --- !u!114 &3031914975807194218
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2458,6 +2464,9 @@ MonoBehaviour:
   lowerRenderer: {fileID: 7132363272897965668}
   emissionColorProperty: _EmissionColor
   emissionIntensityMultiplier: 2
+  rivalPointThreshold: 100
+  playerPointThreshold: 200
+  maxPlayerPoints: 300
 --- !u!114 &6649727537743012798
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2832,6 +2841,143 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4619825809820600611}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8194521114623281844
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 864465724583882104}
+  - component: {fileID: 4547465865726923928}
+  - component: {fileID: 8609013079213229302}
+  - component: {fileID: 8870314819557706425}
+  - component: {fileID: 4258544483916283698}
+  m_Layer: 0
+  m_Name: StageFx
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &864465724583882104
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8194521114623281844}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8472798212455235227}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4547465865726923928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8194521114623281844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c45a40a212b4559afcb0300dd11e70e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonitorHologramJudge
+  monitorName: Monitor
+  hoverDistance: 0.35
+  textHeight: 0.55
+  justLabel: JUST!
+  goodLabel: GOOD
+  badLabel: BAD
+  missLabel: MISS
+  fallbackColor: {r: 0.3, g: 1, b: 1, a: 1}
+  justWhiteMix: 0.45
+  missDim: 0.45
+  holdSeconds: 0.35
+  fadeSeconds: 0.25
+  glitchOffset: 0.025
+--- !u!114 &8609013079213229302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8194521114623281844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f3fb2fa9fd4c629b16701d0a84a566, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LedBillboard
+  boardName: Cube.003
+  surfaceOffset: 0.02
+  margin: 0
+  dotsVertical: 64
+  pixelsPerDot: 3
+  brightness: 2.2
+  tintWithPhase: 0
+  distance: 1.7
+  lookHeight: 0.6
+  fieldOfView: 32
+  background: {r: 0, g: 0, b: 0, a: 1}
+  excludeLayers:
+    serializedVersion: 2
+    m_Bits: 96
+--- !u!114 &8870314819557706425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8194521114623281844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9d0ebd64f2a4f758ffa641265a419c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpectrumWall
+  wallPosition: {x: 0, y: 26, z: 78}
+  wallSize: {x: 130, y: 28}
+  faceCamera: 1
+  curveAngle: 50
+  curveSegments: 48
+  barCount: 48
+  minFrequency: 40
+  maxFrequency: 12000
+  floorDb: -60
+  gain: 1.3
+  attack: 18
+  release: 4
+  mirror: 1
+  intensity: 1.2
+  fallbackColor: {r: 1, g: 0.2, b: 0.8, a: 1}
+  highColor: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &4258544483916283698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8194521114623281844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 642f2034c2974d37902f7b6a794ed962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FeverEdgeGlow
+  edgeColor: {r: 1, g: 1, b: 1, a: 1}
+  edgeAlpha: 0.32
+  edgeWidth: 0.35
+  edgeRoundness: 5
+  beatPulse: 0.2
+  fadeIn: 0.35
+  fadeOut: 0.6
+  sortingOrder: -5
+  useBloomVolume: 1
+  bloomIntensity: 0.45
+  bloomThreshold: 0.8
 --- !u!1 &8290092551574222450
 GameObject:
   m_ObjectHideFlags: 0
@@ -2920,6 +3066,9 @@ MonoBehaviour:
   lowerRenderer: {fileID: 1157658976343194579}
   emissionColorProperty: _EmissionColor
   emissionIntensityMultiplier: 2
+  rivalPointThreshold: 100
+  playerPointThreshold: 200
+  maxPlayerPoints: 300
 --- !u!114 &6186815232910319382
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3626,86 +3775,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2263861295284344407, guid: cd7d96a235bf17d438eca75e147e030d, type: 3}
   m_PrefabInstance: {fileID: 7936389292603583434}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &8194521114623281844
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 864465724583882104}
-  - component: {fileID: 4547465865726923928}
-  - component: {fileID: 8609013079213229302}
-  - component: {fileID: 8870314819557706425}
-  - component: {fileID: 4258544483916283698}
-  m_Layer: 0
-  m_Name: StageFx
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &864465724583882104
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194521114623281844}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8472798212455235227}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4547465865726923928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194521114623281844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5c45a40a212b4559afcb0300dd11e70e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MonitorHologramJudge
---- !u!114 &8609013079213229302
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194521114623281844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0f3fb2fa9fd4c629b16701d0a84a566, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LedBillboard
---- !u!114 &8870314819557706425
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194521114623281844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c9d0ebd64f2a4f758ffa641265a419c1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpectrumWall
---- !u!114 &4258544483916283698
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194521114623281844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 642f2034c2974d37902f7b6a794ed962, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FeverEdgeGlow

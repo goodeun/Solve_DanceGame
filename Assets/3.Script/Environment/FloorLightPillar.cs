@@ -50,6 +50,14 @@ public class FloorLightPillar : MonoBehaviour
 
     public bool IsActive => active;
 
+    /// <summary>코드에서 붙일 때 모양 설정(객석 빛기둥 등). 처음 켜지기 전에 부른다.</summary>
+    public void Configure(bool matchKnee, float heightPerFootprint, float insetRatio)
+    {
+        matchPlayerKnee = matchKnee;
+        heightMultiplier = Mathf.Max(0.01f, heightPerFootprint);
+        inset = Mathf.Clamp(insetRatio, 0.5f, 1f);
+    }
+
     /// <summary>기둥이 솟을 때(색). 같은 마디에서 다시 눌려도 호출된다.</summary>
     public event System.Action<Color> Risen;
     /// <summary>기둥이 사라지기 시작할 때(콤보 성공 여부).</summary>
@@ -200,27 +208,64 @@ public class FloorLightPillar : MonoBehaviour
     private Mesh BuildPillarMesh(Mesh source)
     {
         Vector3[] verts = source.vertices;
-        int[] tris = source.triangles;
-        if (verts.Length == 0 || tris.Length == 0) return null;
+        int[] allTris = source.triangles;
+        if (verts.Length == 0 || allTris.Length == 0) return null;
+
+        // 윗면(위를 향한 가장 높은 면) 삼각형만 쓴다. 바닥 구역(평면)은 전부 해당되고,
+        // 객석처럼 두께 있는 입체는 윗면 테두리에서 기둥이 솟는다.
+        var tris = new List<int>();
+        float topY = float.NegativeInfinity;
+        var upTris = new List<int>();
+        for (int i = 0; i < allTris.Length; i += 3)
+        {
+            Vector3 a = transform.TransformPoint(verts[allTris[i]]);
+            Vector3 b = transform.TransformPoint(verts[allTris[i + 1]]);
+            Vector3 c = transform.TransformPoint(verts[allTris[i + 2]]);
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f || Vector3.Dot(n.normalized, Vector3.up) < 0.7f) continue;
+            upTris.Add(i);
+            topY = Mathf.Max(topY, (a.y + b.y + c.y) / 3f);
+        }
+        if (upTris.Count == 0) { upTris.Clear(); for (int i = 0; i < allTris.Length; i += 3) upTris.Add(i); topY = float.PositiveInfinity; }
+        float tolerance = 0.05f;
+        foreach (int i in upTris)
+        {
+            float y = (transform.TransformPoint(verts[allTris[i]]).y + transform.TransformPoint(verts[allTris[i + 1]]).y + transform.TransformPoint(verts[allTris[i + 2]]).y) / 3f;
+            if (!float.IsInfinity(topY) && y < topY - tolerance) continue;
+            tris.Add(allTris[i]); tris.Add(allTris[i + 1]); tris.Add(allTris[i + 2]);
+        }
+
+        // 같은 위치 정점 합치기(UV 이음매로 정점이 나뉘어 있어도 외곽만 찾도록)
+        var weld = new Dictionary<Vector3Int, int>();
+        var canon = new Dictionary<int, int>();
+        foreach (int vi in tris)
+        {
+            if (canon.ContainsKey(vi)) continue;
+            Vector3 v = verts[vi];
+            var key = new Vector3Int(Mathf.RoundToInt(v.x * 1000f), Mathf.RoundToInt(v.y * 1000f), Mathf.RoundToInt(v.z * 1000f));
+            if (!weld.TryGetValue(key, out int id)) { id = vi; weld[key] = vi; }
+            canon[vi] = id;
+        }
 
         // 외곽 모서리 찾기
         var edgeCount = new Dictionary<(int, int), int>();
         var edgeDir = new Dictionary<(int, int), (int, int)>();
-        for (int i = 0; i < tris.Length; i += 3)
+        for (int i = 0; i < tris.Count; i += 3)
         {
             for (int k = 0; k < 3; k++)
             {
-                int a = tris[i + k], b = tris[i + (k + 1) % 3];
+                int a = canon[tris[i + k]], b = canon[tris[i + (k + 1) % 3]];
                 var key = a < b ? (a, b) : (b, a);
                 edgeCount[key] = edgeCount.TryGetValue(key, out int c) ? c + 1 : 1;
                 edgeDir[key] = (a, b);
             }
         }
 
-        // 중심(안쪽으로 줄이기용)
+        // 중심(안쪽으로 줄이기용) = 윗면 정점 평균
         Vector3 center = Vector3.zero;
-        foreach (Vector3 v in verts) center += v;
-        center /= verts.Length;
+        int centerCount = 0;
+        foreach (int vi in canon.Values) { center += verts[vi]; centerCount++; }
+        center /= Mathf.Max(1, centerCount);
 
         // 구역 폭(월드)과 위 방향(로컬)
         Vector3 wMin = Vector3.positiveInfinity, wMax = Vector3.negativeInfinity;

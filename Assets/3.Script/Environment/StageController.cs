@@ -31,6 +31,8 @@ public class StageController : MonoBehaviour
         Instance = this;
         mainDanceFloor=GetComponent<MainFloorController>();
         rhythmWheelFormation ??= FindFirstObjectByType<RhythmWheelFormation>();
+        // 객석 빛기둥(댄스 플로어 빛기둥을 객석 윗면 테두리 안쪽에 크게)
+        if (GetComponent<SeatLightPillars>() == null) gameObject.AddComponent<SeatLightPillars>();
     }
 
     private void OnDestroy()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -72,9 +73,120 @@ public struct StageFace
         if (Vector3.Dot(upVec, Vector3.up) < 0f) upVec = -upVec;
 
         face.up = Vector3.ProjectOnPlane(upVec, face.normal).normalized;
-        face.right = Vector3.Cross(face.up, face.normal).normalized; // 바깥에서 봤을 때 오른쪽
+        face.right = Vector3.Cross(face.normal, face.up).normalized; // 바깥(관객)에서 봤을 때 오른쪽
         face.size = new Vector2(sideVec.magnitude, upVec.magnitude);
         return face.size.x > 0.0001f && face.size.y > 0.0001f;
+    }
+
+    /// <summary>
+    /// 상자 근사 대신 실제 메시에서 카메라를 향한 앞면 삼각형만 골라낸다(사선·경사진 면도 정확히).
+    /// faceMesh는 target의 로컬 좌표(그대로 target의 자식으로 두면 딱 붙고 같이 움직인다), offset만큼 바깥으로 띄운다.
+    /// uv는 앞면을 감싸는 사각형 기준(관객이 볼 때 왼쪽 아래 0,0). face에는 그 사각형의 중심·크기·방향이 들어간다.
+    /// 메시가 Read/Write 꺼져 있으면 false(→ TryGetFacing 상자 근사를 쓰면 된다).
+    /// </summary>
+    public static bool TryBuildFrontFace(Transform target, Vector3 viewer, float offset, out Mesh faceMesh, out StageFace face)
+    {
+        faceMesh = null;
+        face = default;
+        if (target == null || !TryGetFacing(target, viewer, out StageFace box)) return false;
+
+        Mesh mesh = null;
+        var filter = target.GetComponent<MeshFilter>();
+        if (filter != null) mesh = filter.sharedMesh;
+        if (mesh == null || !mesh.isReadable) return false;
+
+        Vector3[] verts = mesh.vertices;
+        int[] tris = mesh.triangles;
+        var picked = new List<int>();
+        float bestPlane = float.NegativeInfinity;
+        var planeOf = new List<float>();
+
+        // 1) 상자 앞면 방향과 거의 같은 방향의 삼각형
+        for (int i = 0; i < tris.Length; i += 3)
+        {
+            Vector3 a = target.TransformPoint(verts[tris[i]]);
+            Vector3 b = target.TransformPoint(verts[tris[i + 1]]);
+            Vector3 c = target.TransformPoint(verts[tris[i + 2]]);
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) continue;
+            n.Normalize();
+            if (Vector3.Dot(n, box.normal) < 0.8f) continue;
+            float plane = Vector3.Dot((a + b + c) / 3f, box.normal);
+            picked.Add(i);
+            planeOf.Add(plane);
+            bestPlane = Mathf.Max(bestPlane, plane);
+        }
+        if (picked.Count == 0) return false;
+
+        // 2) 그중 가장 바깥 평면(앞면)만. 두께의 일부 이내면 같은 면으로 본다.
+        float thickness = Mathf.Max(0.0001f, (target.TransformVector(mesh.bounds.size)).magnitude * 0.02f);
+        var front = new List<int>();
+        Vector3 normalSum = Vector3.zero;
+        for (int k = 0; k < picked.Count; k++)
+        {
+            if (planeOf[k] < bestPlane - thickness) continue;
+            int i = picked[k];
+            front.Add(i);
+            Vector3 a = target.TransformPoint(verts[tris[i]]);
+            Vector3 b = target.TransformPoint(verts[tris[i + 1]]);
+            Vector3 c = target.TransformPoint(verts[tris[i + 2]]);
+            normalSum += Vector3.Cross(b - a, c - a); // 넓이 가중
+        }
+
+        Vector3 normal = normalSum.normalized;
+        Vector3 up = Vector3.ProjectOnPlane(Vector3.up, normal);
+        if (up.sqrMagnitude < 1e-6f) up = Vector3.ProjectOnPlane(box.up, normal);
+        up.Normalize();
+        Vector3 right = Vector3.Cross(normal, up).normalized; // 관객(바깥)에서 봤을 때 오른쪽
+
+        // 3) 앞면 범위(면 위 2D 사각형)
+        Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+        Vector2 max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+        foreach (int i in front)
+            for (int j = 0; j < 3; j++)
+            {
+                Vector3 w = target.TransformPoint(verts[tris[i + j]]);
+                var p = new Vector2(Vector3.Dot(w, right), Vector3.Dot(w, up));
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+        Vector2 size = max - min;
+        if (size.x < 1e-5f || size.y < 1e-5f) return false;
+
+        // 4) 메시(target 로컬). 바깥으로 offset만큼 띄운다.
+        Vector3 localOffset = target.InverseTransformVector(normal * offset);
+        var outVerts = new List<Vector3>();
+        var outUv = new List<Vector2>();
+        var outTris = new List<int>();
+        foreach (int i in front)
+            for (int j = 0; j < 3; j++)
+            {
+                Vector3 lv = verts[tris[i + j]];
+                Vector3 w = target.TransformPoint(lv);
+                outVerts.Add(lv + localOffset);
+                outUv.Add(new Vector2((Vector3.Dot(w, right) - min.x) / size.x, (Vector3.Dot(w, up) - min.y) / size.y));
+                outTris.Add(outVerts.Count - 1);
+            }
+
+        faceMesh = new Mesh { name = target.name + "_FrontFace" };
+        faceMesh.SetVertices(outVerts);
+        faceMesh.SetUVs(0, outUv);
+        faceMesh.SetTriangles(outTris, 0);
+        faceMesh.RecalculateNormals();
+        faceMesh.RecalculateBounds();
+
+        // right·up·normal은 서로 직교하는 단위 벡터라 좌표를 그대로 합치면 월드 위치가 된다.
+        Vector2 mid = (min + max) * 0.5f;
+        float depth = float.NegativeInfinity;
+        foreach (int i in front)
+            for (int j = 0; j < 3; j++)
+                depth = Mathf.Max(depth, Vector3.Dot(target.TransformPoint(verts[tris[i + j]]), normal));
+        face.normal = normal;
+        face.up = up;
+        face.right = right;
+        face.size = size;
+        face.center = right * mid.x + up * mid.y + normal * depth;
+        return true;
     }
 
     /// <summary>게임 화면 카메라 위치(없으면 원점 앞).</summary>

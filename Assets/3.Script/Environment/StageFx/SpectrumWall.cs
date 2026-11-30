@@ -12,9 +12,12 @@ public class SpectrumWall : MonoBehaviour
 {
     [Header("Placement (DanceSceneEnvironment 기준 로컬)")]
     [SerializeField] private Vector3 wallPosition = new Vector3(0f, 26f, 78f);
-    [SerializeField] private Vector2 wallSize = new Vector2(170f, 44f);
+    [SerializeField] private Vector2 wallSize = new Vector2(130f, 28f);
     [Tooltip("카메라 쪽을 보게 자동 회전")]
     [SerializeField] private bool faceCamera = true;
+    [Tooltip("와이드 스크린처럼 양 끝이 무대 쪽으로 말리는 정도(전체 호의 각도, 0 = 평면)")]
+    [SerializeField, Range(0f, 120f)] private float curveAngle = 50f;
+    [SerializeField, Range(4, 96)] private int curveSegments = 48;
 
     [Header("Bars")]
     [SerializeField, Range(8, 64)] private int barCount = 48;
@@ -28,7 +31,6 @@ public class SpectrumWall : MonoBehaviour
     [Tooltip("내려갈 때 빠르기(초당)")]
     [SerializeField, Min(0f)] private float release = 4f;
     [SerializeField] private bool mirror = true;
-    [SerializeField, Range(0f, 2f)] private float waveAmount = 1f;
     [SerializeField, Range(0f, 4f)] private float intensity = 1.2f;
 
     [Header("Color")]
@@ -56,7 +58,6 @@ public class SpectrumWall : MonoBehaviour
         material = new Material(shader);
         material.SetFloat("_BarCount", barCount);
         material.SetFloat("_Mirror", mirror ? 1f : 0f);
-        material.SetFloat("_WaveAmount", waveAmount);
         material.SetFloat("_Intensity", intensity);
 
         var go = new GameObject("SpectrumWallQuad", typeof(MeshFilter), typeof(MeshRenderer));
@@ -64,7 +65,7 @@ public class SpectrumWall : MonoBehaviour
         Transform space = transform.parent != null ? transform.parent : transform;
         wall.SetParent(space, false);
         wall.localPosition = wallPosition;
-        go.GetComponent<MeshFilter>().sharedMesh = Quad(wallSize);
+        go.GetComponent<MeshFilter>().sharedMesh = CurvedWall(wallSize, curveAngle, curveSegments);
         var renderer = go.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -181,14 +182,44 @@ public class SpectrumWall : MonoBehaviour
         if (material != null) Destroy(material);
     }
 
-    private static Mesh Quad(Vector2 size)
+    /// <summary>
+    /// 가로로 휘어진 벽(원통의 일부). 로컬 +Z가 카메라 반대쪽이라 양 끝을 -Z(무대·카메라 쪽)로 당긴다.
+    /// 호의 길이 = 벽 가로 크기, uv는 가로 0~1(왼쪽→오른쪽), 세로 0~1.
+    /// </summary>
+    private static Mesh CurvedWall(Vector2 size, float angleDeg, int segments)
     {
-        float hx = size.x * 0.5f, hy = size.y * 0.5f;
-        var mesh = new Mesh { name = "SpectrumWallQuad" };
-        mesh.vertices = new[] { new Vector3(-hx, -hy), new Vector3(-hx, hy), new Vector3(hx, hy), new Vector3(hx, -hy) };
-        mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
-        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        float hy = size.y * 0.5f;
+        float angle = Mathf.Max(0.0001f, angleDeg * Mathf.Deg2Rad);
+        float radius = size.x / angle;
+        bool flat = angleDeg < 0.5f;
+        var verts = new Vector3[(segments + 1) * 2];
+        var uvs = new Vector2[verts.Length];
+        for (int i = 0; i <= segments; i++)
+        {
+            float t = i / (float)segments;
+            float x, z;
+            if (flat) { x = (t - 0.5f) * size.x; z = 0f; }
+            else
+            {
+                float a = (t - 0.5f) * angle;
+                x = Mathf.Sin(a) * radius;
+                z = -(radius - Mathf.Cos(a) * radius);
+            }
+            verts[i * 2] = new Vector3(x, -hy, z);
+            verts[i * 2 + 1] = new Vector3(x, hy, z);
+            uvs[i * 2] = new Vector2(t, 0f);
+            uvs[i * 2 + 1] = new Vector2(t, 1f);
+        }
+        var tris = new int[segments * 6];
+        for (int i = 0; i < segments; i++)
+        {
+            int b = i * 2;
+            tris[i * 6 + 0] = b; tris[i * 6 + 1] = b + 1; tris[i * 6 + 2] = b + 3;
+            tris[i * 6 + 3] = b; tris[i * 6 + 4] = b + 3; tris[i * 6 + 5] = b + 2;
+        }
+        var mesh = new Mesh { name = "SpectrumWallCurved", vertices = verts, uv = uvs, triangles = tris };
         mesh.RecalculateBounds();
         return mesh;
     }
+
 }

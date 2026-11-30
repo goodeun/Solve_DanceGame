@@ -14,8 +14,11 @@ using UnityEngine.UI;
 public class TitleController : MonoBehaviour
 {
     [SerializeField] private Sprite background;
-    [SerializeField] private string titleText = "sølve";
-    [SerializeField] private string subtitleText = "DANCE DEMO";
+    [Tooltip("게임 제목(임시). \n으로 줄바꿈")]
+    [SerializeField] private string titleText = "Dance Dance\nClub Dance";
+    [SerializeField] private string subtitleText = "DEMO";
+    [Tooltip("제목 아래 팀명")]
+    [SerializeField] private string teamText = "by Team sølve";
     [SerializeField, TextArea] private string demoNotice = "이번 데모는 댄스 파트(일반전 · 라이벌전)까지 플레이할 수 있습니다.\n일상 파트는 추후 업데이트로 추가될 예정입니다.";
     [SerializeField, TextArea] private string continueNotice = "이어하기는 일상 파트가 추가된 뒤 지원됩니다.\n이번 데모에서는 '새로하기'로 플레이해 주세요.";
     [SerializeField] private bool skipTutorialIfMissing = true;
@@ -50,15 +53,22 @@ public class TitleController : MonoBehaviour
         if (background != null) bg.type = Image.Type.Simple;
         DemoUI.Stretch((RectTransform)bg.transform);
 
-        var title = DemoUI.CreateText("Title", canvas.transform, titleText, 220f, TextAlignmentOptions.Center, true);
-        DemoUI.Place((RectTransform)title.transform, new Vector2(0.5f, 0.72f), new Vector2(1400f, 300f), Vector2.zero);
+        var title = DemoUI.CreateText("Title", canvas.transform, titleText.Replace("\\n", "\n"), 150f, TextAlignmentOptions.Center, true);
+        DemoUI.Place((RectTransform)title.transform, new Vector2(0.5f, 0.76f), new Vector2(1600f, 340f), Vector2.zero);
         title.color = s.magenta;
-        title.transform.DOScale(1.04f, 0.47f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine);
+        title.lineSpacing = -18f;
+        title.transform.DOScale(1.03f, 0.47f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine);
 
-        var subtitle = DemoUI.CreateText("Subtitle", canvas.transform, subtitleText, 60f, TextAlignmentOptions.Center, true);
-        DemoUI.Place((RectTransform)subtitle.transform, new Vector2(0.5f, 0.6f), new Vector2(1200f, 90f), Vector2.zero);
+        var subtitle = DemoUI.CreateText("Subtitle", canvas.transform, subtitleText, 40f, TextAlignmentOptions.Center, true);
+        DemoUI.Place((RectTransform)subtitle.transform, new Vector2(0.5f, 0.6f), new Vector2(1200f, 60f), Vector2.zero);
         subtitle.color = s.cyan;
-        subtitle.characterSpacing = 20f;
+        subtitle.characterSpacing = 30f;
+
+        // 팀명은 제목 아래 작게
+        var team = DemoUI.CreateText("Team", canvas.transform, teamText, 32f, TextAlignmentOptions.Center);
+        DemoUI.Place((RectTransform)team.transform, new Vector2(0.5f, 0.555f), new Vector2(1200f, 50f), Vector2.zero);
+        team.color = new Color(1f, 1f, 1f, 0.8f);
+        team.characterSpacing = 8f;
 
         Button newGame = DemoUI.CreateButton("NewGame", canvas.transform, "새로하기", new Vector2(460f, 100f), NewGame);
         DemoUI.Place((RectTransform)newGame.transform, new Vector2(0.5f, 0.42f), new Vector2(460f, 100f), Vector2.zero);
