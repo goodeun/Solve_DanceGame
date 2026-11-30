@@ -50,6 +50,8 @@ public sealed class PhaseController : MonoBehaviour
     /// <summary>(이전 페이즈, 새 페이즈). 실제로 바뀔 때만 호출(데모 진행용)</summary>
     public event System.Action<Phase, Phase> PhaseTransitioned;
     public Color CurrentEmissionColor => GetEmissionColour(phase);
+    /// <summary>현재 페이즈의 HUD 기본 색(이미지에 입히는 색).</summary>
+    public Color CurrentBaseColor => GetBaseColour(phase);
 
     public static PhaseController Instance { get; private set; }
 

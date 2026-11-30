@@ -1,6 +1,60 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-6062457703301502991
+--- !u!114 &-4809223069332738687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/Countdown_2
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX/Countdown_2
+  Guid:
+    Data1: 1792836207
+    Data2: 1295384160
+    Data3: -487608704
+    Data4: 1794799525
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 443
+--- !u!114 &-3842374936636952250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/Countdown_3
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX/Countdown_3
+  Guid:
+    Data1: 367664680
+    Data2: 1206860776
+    Data3: 975465130
+    Data4: -651909256
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 466
+--- !u!114 &-2715908917786720371
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -15,12 +69,68 @@ MonoBehaviour:
   Path: fmodProject/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639314692421187563
+  lastModified: 639316280097782488
   FileSizes:
   - Name: Desktop
-    Value: 844
+    Value: 1080
   Exists: 1
---- !u!114 &-5675125798337921528
+--- !u!114 &-591080829842003045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/Countdown_Go
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX/Countdown_Go
+  Guid:
+    Data1: -2123806837
+    Data2: 1176122849
+    Data3: 353976483
+    Data4: -1894714778
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 707
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
+  m_Name: FMODStudioCache
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EventCache
+  EditorBanks:
+  - {fileID: -2715908917786720371}
+  - {fileID: 6804993964058999716}
+  - {fileID: 6689248142398619745}
+  EditorEvents:
+  - {fileID: -3842374936636952250}
+  - {fileID: 6970186046689790111}
+  - {fileID: -4809223069332738687}
+  - {fileID: -591080829842003045}
+  - {fileID: 6743918595369482954}
+  EditorParameters: []
+  MasterBanks:
+  - {fileID: 6689248142398619745}
+  StringsBanks:
+  - {fileID: -2715908917786720371}
+  cacheTime: 639316280117201767
+  cacheVersion: 131637
+--- !u!114 &6689248142398619745
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -30,17 +140,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Bank A.bank
+  m_Name: bank:/Master.bank
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorBankRef
-  Path: fmodProject/Build/Desktop/Bank A.bank
-  Name: Bank A
-  StudioPath: bank:/Bank A
-  lastModified: 639314692464996370
+  Path: fmodProject/Build/Desktop/Master.bank
+  Name: Master
+  StudioPath: bank:/Master
+  lastModified: 639316280097746479
   FileSizes:
   - Name: Desktop
-    Value: 7500896
+    Value: 1340
   Exists: 1
---- !u!114 &-2984132775536027127
+--- !u!114 &6743918595369482954
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -59,7 +169,7 @@ MonoBehaviour:
     Data3: 678698125
     Data4: 1092335240
   Banks:
-  - {fileID: -5675125798337921528}
+  - {fileID: 6804993964058999716}
   IsStream: 1
   Is3D: 0
   IsOneShot: 1
@@ -67,32 +177,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 341413
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
-  m_Name: FMODStudioCache
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EventCache
-  EditorBanks:
-  - {fileID: -6062457703301502991}
-  - {fileID: -5675125798337921528}
-  - {fileID: 8218238209796944386}
-  EditorEvents:
-  - {fileID: -2984132775536027127}
-  EditorParameters: []
-  MasterBanks:
-  - {fileID: 8218238209796944386}
-  StringsBanks:
-  - {fileID: -6062457703301502991}
-  cacheTime: 639314692464996370
-  cacheVersion: 131637
---- !u!114 &8218238209796944386
+--- !u!114 &6804993964058999716
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -102,13 +187,40 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Master.bank
+  m_Name: bank:/Bank A.bank
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorBankRef
-  Path: fmodProject/Build/Desktop/Master.bank
-  Name: Master
-  StudioPath: bank:/Master
-  lastModified: 639295254618716069
+  Path: fmodProject/Build/Desktop/Bank A.bank
+  Name: Bank A
+  StudioPath: bank:/Bank A
+  lastModified: 639316280117201767
   FileSizes:
   - Name: Desktop
-    Value: 1036
+    Value: 7532096
   Exists: 1
+--- !u!114 &6970186046689790111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX/Countdown_1
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX/Countdown_1
+  Guid:
+    Data1: -981030333
+    Data2: 1178531710
+    Data3: -123742576
+    Data4: -142044587
+  Banks:
+  - {fileID: 6804993964058999716}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 472

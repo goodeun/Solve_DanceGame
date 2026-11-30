@@ -77,16 +77,16 @@ crashlytics-build.properties
 # ==========================================
 # FMOD Studio Project Ignores
 # ==========================================
-# ·ÎÄÃ ºôµå Ä³½Ã ¹× ÀÓ½Ã ÆÄÀÏ
+# ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ ï¿½ï¿½ ï¿½Ó½ï¿½ ï¿½ï¿½ï¿½ï¿½
 .cache/
 .unsaved/
 .user/
 
-# FMOD Studio UI »óÅÂ ¹× ·¹ÀÌ¾Æ¿ô (°³ÀÎº° Ã¢ ¹èÄ¡ µî Ãæµ¹ ¹æÁö)
+# FMOD Studio UI ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾Æ¿ï¿½ (ï¿½ï¿½ï¿½Îºï¿½ Ã¢ ï¿½ï¿½Ä¡ ï¿½ï¿½ ï¿½æµ¹ ï¿½ï¿½ï¿½ï¿½)
 *.fspro.user
 *.fspro.local
 
-# FMOD ºôµå Ãâ·Â Ä³½Ã (ÇÁ·ÎÁ§Æ® Æú´õ ³»¿¡ »ý¼ºµÇ´Â °æ¿ì)
+# FMOD ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ç´ï¿½ ï¿½ï¿½ï¿½)
 Build/
 
 # Never ignore DLLs in the FMOD subfolder.
@@ -104,3 +104,6 @@ Build/
 # Log files can be ignored.
 fmod_editor.log
 
+Assets/Plugins/FMOD/Cache/Editor/FMODStudioCache.asset
+ProjectSettings/lilToonSetting.json
+Assets/6.Materials/Material/Tex_MetaBall.renderTexture

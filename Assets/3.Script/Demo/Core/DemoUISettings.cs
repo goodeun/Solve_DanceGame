@@ -14,6 +14,8 @@ public class DemoUISettings : ScriptableObject
 
     [Tooltip("지정하면 bodyFont 대신 이 폰트 파일로 동적 TMP 폰트를 만들어 본문(대사·버튼·안내)에 쓴다. 임시: Pretendard Medium")]
     public Font bodySourceFont;
+    [Tooltip("인게임 점수 폰트 원본(Franklin Gothic Demi Italic 등 .ttf/.otf). 비우면 기존 폰트를 기울여 쓴다")]
+    public Font scoreSourceFont;
 
     [Header("Colors (마젠타 - 시안 - 그린)")]
     public Color magenta = new Color(1f, 0.18f, 0.78f);
@@ -27,6 +29,8 @@ public class DemoUISettings : ScriptableObject
     public Sprite changeNextSprite;
     public Sprite dialogueBoxSprite;
     public Sprite dialogueNextIcon;
+    [Tooltip("Spine 대사창 프리펩(SkeletonGraphic + SpineBubbleSkin). 넣으면 대사창 이미지 대신 쓴다. SPINE_BUBBLE_GUIDE.md 참고")]
+    public GameObject dialogueBoxSpinePrefab;
 
     [Header("Scene Names (Build Settings에 등록된 이름)")]
     public string titleScene = "DemoTitle";

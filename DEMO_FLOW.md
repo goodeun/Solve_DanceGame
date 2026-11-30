@@ -91,3 +91,63 @@ Build Settings: DemoTitle → DemoTutorial → DemoMain → DemoBoss → DemoRes
 ## Pause 연출
 
 수정 방법은 [`PAUSE_PRESENTATION_GUIDE.md`](PAUSE_PRESENTATION_GUIDE.md)에 정리했다.
+
+### 4차 수정
+- 좌석 회전: 프리팹 `StageController`의 좌석 목록을 앵커와 같은 시계 방향 순서(좌상·우상·우하·좌하)로 맞추고, 키 매핑을 사각형 Q·E·D·A / 마름모 W·D·S·A로 변경. 배치가 바뀔 때 좌석이 시계 방향으로 돌고, 눌렀을 때 반응하는 좌석은 키 위치와 일치
+- 크레딧 캐릭터: 춤 동작이 잘리지 않게 위·좌우 여유를 두고 촬영(`Credit Top Margin`, `Credit Side Padding`)
+- 커맨드 성공 연출(`CommandSuccessFx`, 리듬 휠에 자동 추가): 휠 중앙 번쩍임·충격파 링·별·방사형 불꽃 + 커맨드 이름(AAB TACKLE BREAK! / ABA SWING! / ABC CHAIN!) + 해당 객석 버스트 + 휠 튕김. 세 박 모두 Just면 더 크게
+
+### 5차 수정
+- 태클 처리(AAB) 연출: 기존 MetaBall 액체 연출 재사용(`LiquidBurst`). 말풍선 프리팹의 액체 파티클을 태클 말풍선 위치에서 터뜨리고(Particle Camera → Tex_MetaBall → EffectFilter), 말풍선은 눌렸다가 사라짐(`NegativeBubble.Pop`). `CommandSuccessFx`의 AAB는 글자·휠 튕김만(`Aab Label Only`)
+- HUD 박자 바운스: `BeatBounce` — 붙이기만 하면 그 오브젝트가 FMOD 박에 맞춰 쿵쿵 뜀(마디 첫 박 강조). MasterCanvas `DanceHUD/Image (1)`에 추가됨. 다른 HUD에도 컴포넌트만 추가하면 됨(점수·피버 게이지 등). 기존 `PulseAnimation`은 환경 프리팹에 있어 MasterCanvas의 HUD를 참조할 수 없어 별도 컴포넌트로 만듦
+
+## 라이벌 공중 무대 (DemoBoss)
+
+- 프리펩: `Assets/2.Model/Prefabs/RivalStage.prefab` = `RivalStage`(FloatingRivalStage) → `Visual` → `Rival`(Rival.prefab 중첩, 원본은 수정하지 않음)
+- 무대 메시(위가 평평하게 잘린 납작한 구 + 빛나는 테두리)는 실행 시 생성. 에디터에서는 Gizmo로 모양만 보인다.
+  재질을 직접 넣고 싶으면 Body/Top/Rim Material 슬롯에 넣으면 된다(비우면 URP Lit 임시 재질).
+- 위치: 사각형(QEAD)이면 위쪽 두 객석 사이 가운데, 마름모(WASD)이면 비는 좌상·우상 중 랜덤.
+  객석 앵커에서 플레이어 무대 쪽으로 `Forward Offset`(기본 12)만큼 앞으로 당겨 둔다. 높이는 `Height Offset`.
+  배치 변경(StageController.StageChangeStarted) 때 객석과 같은 시간 동안 앞으로 휘는 궤적(`Arc Forward/Height`)으로 이동.
+- 회전: 가운데는 정면, 옆이면 플레이어 무대 쪽으로 `Max Yaw`(기본 18도)까지 부드럽게.
+- 흐름: BossBattleDirector가 시작 시 숨기고, 인트로 컷씬(introCinematic/introDialogue)이 끝나면 위에서 내려오게 한 뒤 룰 대사 → 카운트다운.
+  컷씬에서 걸어나오는 보스는 씬에 따로 두고 컷씬 끝에 꺼 주면 된다(공중 무대의 Rival과 별개 오브젝트).
+- 크기: `Size From Character`를 켜면 위에 선 캐릭터 키 × `Radius Per Character Height`(0.38)로 무대 반지름을 정한다.
+- 가운데(사각형)일 때는 `Center Height Offset`(-7)만큼 더 내려와 Fever UI에 가리지 않는다.
+- 조명: URP 실시간 Area Light는 지원되지 않아, 넓고 부드러운 Spot Light(RivalStageLight)가 앞 위에서 은은하게 비춘다.
+  `Use Light`, `Light Strength`, `Light Angle` 등으로 조정하고, 코드에서는 `SetLightEnabled(bool)`로 끄고 켠다.
+
+## 빛기둥 / 빛기둥 조명
+
+- `FloorLightPillar`: 높이는 플레이어 무릎(Humanoid 무릎 뼈) 기준. `Knee Height Scale`로 조정, `Match Player Knee`를 끄면 구역 폭 × `Height Multiplier`.
+- `FloorPillarLight`(분리된 컴포넌트): 기둥이 솟을 때 기둥 색 Point Light를 낮게 켜서 플레이어에 실제 빛이 닿게 한다.
+  전체 끄기/켜기는 `FloorPillarLight.GloballyEnabled = false/true`, 구역별로는 `UseLight`.
+  둘 다 FloorSection이 실행 시 자동으로 붙인다.
+
+## 태클 처리 액체 이펙트
+
+- `LiquidBurst`가 터뜨린 파티클은 Particle Camera → Tex_MetaBall → MasterCanvas `EffectFilter (RawImage)`로 보인다.
+- EffectFilter가 말풍선(Bubbles) UI보다 아래에 그려져 가려지던 문제 → 처음 터질 때 EffectFilter를 형제 중 맨 위로 올린다.
+- 원본 파티클 수명(0.3초)·깊이(객석 거리)로는 너무 작고 짧아서, 고정 깊이 16에서 수명 2.4배로 터뜨린다.
+
+## 배율 밸런스 (ScoreManager > Multiplier Balance)
+
+- 누른 키 감소: 처음 10%, 같은 키를 연속으로 누를수록 5%씩 더 커짐(최대 40%).
+- 다른 키 증가: 다음 키 10% / 나머지 3% + 스타일 스탯 1%/점. 배율이 높을수록 증가폭이 줄어든다(`Gain Falloff` 1.3), 증가로는 250%를 넘지 않음.
+- 시뮬레이션(스타일 5): 시계 방향·무작위·AAB 등 어떤 패턴도 피버 제외 네 키 평균이 약 1.8~1.95배에서 수렴.
+- 수치는 전부 Inspector에서 조정 가능(임시값).
+
+## 보스 등장 컷씬
+
+[`CUTSCENE_GUIDE.md`](CUTSCENE_GUIDE.md) 참고. 메뉴 `Solve/Demo/Create Boss Intro Cutscene`으로 기본 틀 생성.
+
+## 무대 연출(StageFx) / Pause 버튼
+
+`DanceSceneEnvironment` 프리펩의 `StageFx` 오브젝트에 붙어 있다. 값은 각 컴포넌트 Inspector에서 조정.
+
+- `MonitorHologramJudge`: 무대 모델의 `Monitor` 화면 앞에 월드 캔버스 → 판정(JUST!/GOOD/BAD/MISS) 홀로그램 글씨가 화면에서 튀어나온다. 셰이더 `Solve/HologramUI`.
+- `LedBillboard`: `Cube.003` 앞면 전광판. 플레이어 전용 카메라 → RenderTexture → LED 도트 셰이더 `Solve/LedScreen`(도트·스캔라인·글리치).
+- `SpectrumWall`: 무대 뒤 투명 이퀄라이저 벽. FMOD 마스터 출력 FFT → 막대(위아래) + 물결 선. 셰이더 `Solve/Spectrum`. 위치는 `Wall Position/Size`.
+- `FeverEdgeGlow`: 피버 동안 화면 테두리 흰 빛 + Bloom Volume. URP Vignette는 색을 곱하는 방식이라 흰색 테두리는 오버레이로 처리.
+- Monitor·Cube.003은 FBX 안 오브젝트라 실행 시 이름으로 찾아 카메라 쪽 면을 계산한다(모델 이름이 바뀌면 Inspector의 이름 칸 수정).
+- Pause 버튼: `PersonaButtonSkin`(PauseMenuButtons가 자동 부착). 페이즈 색·검정·흰색만 사용. 끄려면 PauseMenuButtons의 `Persona Skin` 해제.

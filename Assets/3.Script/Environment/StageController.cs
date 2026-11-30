@@ -18,9 +18,11 @@ public class StageController : MonoBehaviour
 
     [SerializeField] private Transform[] squareAnchors = new Transform[4];
     [SerializeField] private Transform[] rhombusAnchors = new Transform[4];
-    [Header("Seat key order by stage (same order as Seats)")]
-    [SerializeField] private Keys[] squareSeatKeys = { Keys.Q, Keys.E, Keys.A, Keys.D };
-    [SerializeField] private Keys[] rhombusSeatKeys = { Keys.W, Keys.D, Keys.A, Keys.S };
+    // Seats·앵커는 시계 방향(사각형: 좌상·우상·우하·좌하 / 마름모: 위·오른쪽·아래·왼쪽) 순서로 둔다.
+    // 같은 인덱스의 좌석이 사각형 ↔ 마름모 사이를 시계 방향으로 회전하고, 키는 그 자리에 맞춰 바뀐다.
+    [Header("Seat key order by stage (same order as Seats, clockwise)")]
+    [SerializeField] private Keys[] squareSeatKeys = { Keys.Q, Keys.E, Keys.D, Keys.A };
+    [SerializeField] private Keys[] rhombusSeatKeys = { Keys.W, Keys.D, Keys.S, Keys.A };
 
     public Stage currentPhase = Stage.Square;
 
@@ -52,6 +54,19 @@ public class StageController : MonoBehaviour
 
     public float TransitionDuration => transitionDuration;
 
+    /// <summary>객석 배치 변경이 시작될 때(목표 배치, 이동 시간). 라이벌 공중 무대 등이 같이 움직이는 데 쓴다.</summary>
+    public event System.Action<Stage, float> StageChangeStarted;
+
+    /// <summary>배치별 앵커 월드 위치(Seats와 같은 시계 방향 순서). 없으면 false.</summary>
+    public bool TryGetAnchorPosition(Stage stage, int index, out Vector3 position)
+    {
+        Transform[] anchors = stage == Stage.Square ? squareAnchors : rhombusAnchors;
+        position = Vector3.zero;
+        if (anchors == null || index < 0 || index >= anchors.Length || anchors[index] == null) return false;
+        position = anchors[index].position;
+        return true;
+    }
+
     public StageVisual GetSeatForKey(Keys key)
     {
         int seatIndex = GetSeatIndex(key);
@@ -64,6 +79,8 @@ public class StageController : MonoBehaviour
     public void ChangePhase(Stage targetPhase, float keyApplyDelay)
     {
         if (currentPhase == targetPhase) return;
+
+        StageChangeStarted?.Invoke(targetPhase, transitionDuration);
 
         if (targetPhase == Stage.Square)
         {
