@@ -10,7 +10,7 @@ using UnityEngine;
 /// 3) 표정: 라이벌 얼굴 블렌드셰이프(MINIUS: Jito, Smile, Joy, Angry, Surprised, Sad + Mouth…)를 시간에 맞춰 바꾼다.
 /// 모든 크기는 라이벌 키 기준이라 모델 크기와 상관없이 맞는다. 시간은 Timeline 시간(대사 중엔 멈춤).
 /// </summary>
-[DefaultExecutionOrder(-50)] // Cinemachine Brain보다 먼저 카메라 위치를 정한다
+[DefaultExecutionOrder(-50)] // TimelineCutscene(-60)이 보스를 경로로 옮긴 뒤, Cinemachine Brain보다 먼저 카메라 위치를 정한다
 public class BossEntranceDirector : MonoBehaviour
 {
     [Serializable]
@@ -193,7 +193,7 @@ public class BossEntranceDirector : MonoBehaviour
     private void UpdateCrowd()
     {
         float radius = pushRadius * walkerHeight;
-        Vector3 w = walker.position;
+        WalkerPose(out Vector3 w, out _);
         float dt = Time.deltaTime;
         foreach (CrowdMember m in crowd)
         {
@@ -235,13 +235,9 @@ public class BossEntranceDirector : MonoBehaviour
         float t = Mathf.Clamp01((time - tiltStart) / tiltDuration);
         float k = tiltCurve.Evaluate(t);
 
-        Vector3 forward = walker.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
-        forward.Normalize();
+        WalkerPose(out Vector3 basePos, out Vector3 forward);
         Vector3 side = Vector3.Cross(Vector3.up, forward);
 
-        Vector3 basePos = walker.position;
         Vector3 cam = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
         Vector3 look = basePos + Vector3.up * Mathf.Lerp(lookFrom, lookTo, k) * walkerHeight;
         tiltCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
@@ -250,14 +246,27 @@ public class BossEntranceDirector : MonoBehaviour
     private void UpdateClose()
     {
         if (closeCamera == null || !closeCamera.gameObject.activeInHierarchy) return;
-        Vector3 forward = walker.forward;
+        WalkerPose(out Vector3 basePos, out Vector3 forward);
+        Vector3 side = Vector3.Cross(Vector3.up, forward);
+        Vector3 cam = basePos + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
+        Vector3 look = basePos + Vector3.up * closeLook * walkerHeight;
+        closeCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+    }
+
+    /// <summary>보스의 실제 위치·정면. 컷씬 경로가 계산한 값을 우선(Timeline 애니메이션이 위치를 덮어쓰는 순간에도 정확).</summary>
+    private void WalkerPose(out Vector3 position, out Vector3 forward)
+    {
+        Quaternion rotation = walker.rotation;
+        position = walker.position;
+        if (cutscene != null && cutscene.TryGetMovedPose(walker, out Vector3 p, out Quaternion r))
+        {
+            position = p;
+            rotation = r;
+        }
+        forward = rotation * Vector3.forward;
         forward.y = 0f;
         if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
         forward.Normalize();
-        Vector3 side = Vector3.Cross(Vector3.up, forward);
-        Vector3 cam = walker.position + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
-        Vector3 look = walker.position + Vector3.up * closeLook * walkerHeight;
-        closeCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
     }
 
     // ================= Face =================
