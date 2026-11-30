@@ -45,13 +45,17 @@ public class BossEntranceDirector : MonoBehaviour
     [Tooltip("틸트업을 할 컷씬 카메라 이름")]
     [SerializeField] private string tiltCameraName = "Cam1_Wide";
     [SerializeField] private float tiltStart = 0f;
-    [SerializeField, Min(0.1f)] private float tiltDuration = 6.5f;
+    [Tooltip("발 → 얼굴까지 올라가는 시간. 걷기(6.5초)보다 조금 짧게 해서 얼굴에서 잠깐 멈춘 뒤 클로즈업으로 넘어간다")]
+    [SerializeField, Min(0.1f)] private float tiltDuration = 5.6f;
     [Tooltip("카메라가 라이벌 앞쪽에 있는 거리(키 배수)")]
     [SerializeField] private float cameraAhead = 1.5f;
     [Tooltip("카메라 높이(키 배수, 낮을수록 올려다봄)")]
     [SerializeField] private float cameraHeight = 0.12f;
     [SerializeField] private float cameraSide = 0.25f;
-    [SerializeField] private AnimationCurve tiltCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [Tooltip("올라가는 속도 곡선: 일정하게 올라가다 얼굴에서 부드럽게 멈춤")]
+    [SerializeField] private AnimationCurve tiltCurve = new AnimationCurve(new Keyframe(0f, 0f, 1.3f, 1.3f), new Keyframe(1f, 1f, 0f, 0f));
+    [Tooltip("컷씬 동안 카메라 전환을 블렌드 없이 바로 컷으로(끝나면 원래 블렌드로 복구)")]
+    [SerializeField] private bool hardCutBetweenShots = true;
     [SerializeField, Range(0f, 1f)] private float lookFrom = 0.02f;
     [SerializeField, Range(0f, 1.2f)] private float lookTo = 0.9f;
 
@@ -105,6 +109,9 @@ public class BossEntranceDirector : MonoBehaviour
     private Transform tiltCamera;
     private Transform closeCamera;
     private Light keyLight, faceLight;
+    private CinemachineBrain brain;
+    private CinemachineBlendDefinition savedBlend;
+    private bool blendSaved;
     private float keyIntensity, faceIntensity, lightLevel;
     private SkinnedMeshRenderer face;
     private readonly Dictionary<int, float> faceCurrent = new Dictionary<int, float>();
@@ -151,6 +158,7 @@ public class BossEntranceDirector : MonoBehaviour
         face = FindFace();
         SpawnCrowd();
         if (useLights) BuildLights();
+        if (hardCutBetweenShots) SetHardCut(true);
     }
 
     private void HandleFinished()
@@ -161,6 +169,7 @@ public class BossEntranceDirector : MonoBehaviour
         if (keyLight != null) Destroy(keyLight.gameObject);
         if (faceLight != null) Destroy(faceLight.gameObject);
         keyLight = faceLight = null;
+        SetHardCut(false);
     }
 
     private void LateUpdate()
@@ -308,6 +317,23 @@ public class BossEntranceDirector : MonoBehaviour
         forward.y = 0f;
         if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
         forward.Normalize();
+    }
+
+    private void SetHardCut(bool on)
+    {
+        if (on)
+        {
+            if (brain == null && Camera.main != null) brain = Camera.main.GetComponent<CinemachineBrain>();
+            if (brain == null || blendSaved) return;
+            savedBlend = brain.DefaultBlend;
+            blendSaved = true;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+        }
+        else if (brain != null && blendSaved)
+        {
+            brain.DefaultBlend = savedBlend;
+            blendSaved = false;
+        }
     }
 
     // ================= Lights =================

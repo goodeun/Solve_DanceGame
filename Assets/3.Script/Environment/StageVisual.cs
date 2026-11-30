@@ -37,6 +37,12 @@ public class StageVisual : MonoBehaviour
 
     public Renderer[] Glow => new[] { upperRenderer, lowerRenderer };
     public int PlayerPoints => playerPoints;
+    /// <summary>지금 객석에 입혀진 발광 색(보스전: 라이벌 빨강/중립 보라/플레이어 파랑, 일반전: 페이즈 색). 없으면 false.</summary>
+    public bool TryGetGlowColor(out Color color)
+    {
+        color = currentPhaseEmissionColor;
+        return hasPhaseEmissionColor;
+    }
     public int RivalPointThreshold => rivalPointThreshold;
     public int PlayerPointThreshold => playerPointThreshold;
     public int MaxPlayerPoints => maxPlayerPoints;
