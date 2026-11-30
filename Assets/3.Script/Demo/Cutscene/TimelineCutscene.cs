@@ -80,6 +80,12 @@ public class TimelineCutscene : MonoBehaviour
     private float skipHold;
 
     public bool HasContent => director != null && director.playableAsset != null;
+    /// <summary>현재 Timeline 시간(초). 대사로 멈춘 동안에는 멈춰 있다.</summary>
+    public double CurrentTime => director != null ? director.time : 0d;
+    /// <summary>컷씬 재생 시작(컷씬 전용 오브젝트가 켜진 직후).</summary>
+    public event Action Started;
+    /// <summary>컷씬 정리(Finish).</summary>
+    public event Action Finished;
     public bool IsPlaying => running;
 
     private void Reset() => director = GetComponent<PlayableDirector>();
@@ -119,6 +125,7 @@ public class TimelineCutscene : MonoBehaviour
 
         SetObjectsActive(true);
         if (letterbox) ShowLetterbox(true);
+        Started?.Invoke();
 
         director.time = 0;
         director.Play();
@@ -177,6 +184,7 @@ public class TimelineCutscene : MonoBehaviour
 
         if (director != null && director.playableGraph.IsValid()) director.Stop();
         SetObjectsActive(false);
+        Finished?.Invoke();
         if (letterbox) ShowLetterbox(false);
         if (skipLabel != null) skipLabel.gameObject.SetActive(false);
     }

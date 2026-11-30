@@ -119,7 +119,12 @@ public class MonitorHologramJudge : MonoBehaviour
     private void Build()
     {
         Transform monitor = StageFace.FindByName(monitorName);
-        if (monitor == null || !StageFace.TryGetFacing(monitor, StageFace.ViewerPosition(), out StageFace face))
+        Vector3 viewer = StageFace.ViewerPosition();
+        // 실제 화면 앞면 삼각형 범위로 크기를 맞춘다(실패하면 상자 근사).
+        StageFace face = default;
+        bool ok = monitor != null
+            && (StageFace.TryBuildFrontFace(monitor, viewer, 0f, out Mesh unused, out face) || StageFace.TryGetFacing(monitor, viewer, out face));
+        if (!ok)
         {
             Debug.LogWarning($"MonitorHologramJudge: '{monitorName}'을(를) 찾지 못해 모니터 홀로그램을 만들지 않았어요.", this);
             return;
@@ -142,6 +147,8 @@ public class MonitorHologramJudge : MonoBehaviour
         root.position = face.center + face.normal * 0.01f;
         root.rotation = face.FacingRotation;
         root.localScale = Vector3.one / pixelsPerUnit / LossyAverage(transform);
+        // 무대가 돌면(WASD) 모니터를 따라 같이 돈다(모니터의 비균일 스케일은 물려받지 않음).
+        canvasGo.AddComponent<RigidFollow>().Bind(monitor);
 
         Material holo = HologramMaterial();
 

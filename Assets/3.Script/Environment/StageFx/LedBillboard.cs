@@ -12,8 +12,8 @@ public class LedBillboard : MonoBehaviour
     [SerializeField] private string boardName = "Cube.003";
     [Tooltip("면에서 살짝 띄우는 거리(겹쳐 깜빡이지 않게)")]
     [SerializeField, Min(0f)] private float surfaceOffset = 0.02f;
-    [Tooltip("면 가장자리 여백(비율)")]
-    [SerializeField, Range(0f, 0.3f)] private float margin = 0.04f;
+    [Tooltip("면 가장자리 여백(비율, 메시를 못 읽어 사각형으로 대신할 때만)")]
+    [SerializeField, Range(0f, 0.3f)] private float margin = 0f;
 
     [Header("LED")]
     [Tooltip("세로 도트 수(가로는 면 비율로 자동)")]
@@ -44,13 +44,22 @@ public class LedBillboard : MonoBehaviour
     private void Start()
     {
         Transform board = StageFace.FindByName(boardName);
-        if (board == null || !StageFace.TryGetFacing(board, StageFace.ViewerPosition(), out StageFace face))
+        if (board == null)
         {
             Debug.LogWarning($"LedBillboard: '{boardName}'을(를) 찾지 못해 전광판을 만들지 않았어요.", this);
             return;
         }
 
-        Vector2 size = face.size * (1f - margin * 2f);
+        // 실제 앞면 삼각형으로 만든 화면(사선 면에도 딱 붙음). 실패하면 상자 근사 사각형.
+        Vector3 viewer = StageFace.ViewerPosition();
+        bool exact = StageFace.TryBuildFrontFace(board, viewer, surfaceOffset, out Mesh faceMesh, out StageFace face);
+        if (!exact && !StageFace.TryGetFacing(board, viewer, out face))
+        {
+            Debug.LogWarning($"LedBillboard: '{boardName}'의 앞면을 계산하지 못했어요.", this);
+            return;
+        }
+
+        Vector2 size = exact ? face.size : face.size * (1f - margin * 2f);
         int dotsX = Mathf.Max(8, Mathf.RoundToInt(dotsVertical * size.x / size.y));
 
         // 카메라 텍스처
@@ -65,12 +74,26 @@ public class LedBillboard : MonoBehaviour
         material.SetTexture("_MainTex", texture);
         material.SetVector("_Cells", new Vector4(dotsX, dotsVertical, 0f, 0f));
         material.SetFloat("_Brightness", brightness);
+        material.SetFloat("_EdgeFade", exact ? 0.004f : 0.03f);
 
         var quad = new GameObject("LedBillboardScreen", typeof(MeshFilter), typeof(MeshRenderer));
-        quad.transform.SetParent(transform, true);
-        quad.transform.position = face.center + face.normal * surfaceOffset;
-        quad.transform.rotation = face.FacingRotation;
-        quad.GetComponent<MeshFilter>().sharedMesh = Quad(size);
+        if (exact)
+        {
+            // 전광판 오브젝트의 자식 → 모양이 딱 맞고, 무대가 돌면(WASD) 같이 돈다.
+            quad.transform.SetParent(board, false);
+            quad.transform.localPosition = Vector3.zero;
+            quad.transform.localRotation = Quaternion.identity;
+            quad.transform.localScale = Vector3.one;
+            quad.GetComponent<MeshFilter>().sharedMesh = faceMesh;
+        }
+        else
+        {
+            quad.transform.position = face.center + face.normal * surfaceOffset;
+            quad.transform.rotation = face.FacingRotation;
+            quad.GetComponent<MeshFilter>().sharedMesh = Quad(size);
+            quad.AddComponent<RigidFollow>().Bind(board);
+        }
+        quad.layer = board.gameObject.layer;
         var renderer = quad.GetComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

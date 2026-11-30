@@ -3047,6 +3047,7 @@ GameObject:
   - component: {fileID: 1892817270}
   - component: {fileID: 1892817269}
   - component: {fileID: 1892817268}
+  - component: {fileID: 1684882869}
   m_Layer: 0
   m_Name: BossIntroCutscene
   m_TagString: Untagged
@@ -3073,7 +3074,7 @@ MonoBehaviour:
   dialogueCues:
   - memo: "\uB3C4\uCC29\uD574\uC11C \uD55C\uB9C8\uB514(\uD544\uC694 \uC5C6\uC73C\uBA74
       \uC9C0\uC6B0\uAE30)"
-    time: 5
+    time: 7.5
     lines:
     - isPlayerLine: 0
       playerStanding: 0
@@ -3096,7 +3097,7 @@ MonoBehaviour:
     - {fileID: 687786067}
     - {fileID: 1208437153}
     startTime: 0
-    duration: 4
+    duration: 6.5
     ease: 1
     faceMoveDirection: 1
     lookAtWhenArrived: {fileID: 540254585}
@@ -4032,6 +4033,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1684882869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1892817267}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f452f72d3774cdaa553e8cba75c830e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossEntranceDirector
+  cutscene: {fileID: 1892817268}
+  walker: {fileID: 1219502448}
+  audiencePrefab: {fileID: 2607815191280041448, guid: e6e4ef48a896b7644bba342f3620762e, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

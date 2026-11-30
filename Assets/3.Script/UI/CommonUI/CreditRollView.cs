@@ -24,18 +24,16 @@ public class CreditRollView : MonoBehaviour, IPauseSubPanel
     }
 
     [Header("Content (임시 텍스트)")]
-    [SerializeField] private string title = "sølve";
-    [SerializeField] private string subtitle = "DANCE DEMO";
+    [SerializeField] private string title = "Dance Dance Club Dance";
+    [SerializeField] private string subtitle = "by Team sølve";
     [SerializeField] private List<Section> sections = new List<Section>
     {
-        new Section { heading = "기획", body = "기획자 이름 1\n기획자 이름 2" },
-        new Section { heading = "프로그래밍", body = "프로그래머 이름 1\n프로그래머 이름 2\n프로그래머 이름 3" },
-        new Section { heading = "아트", body = "아티스트 이름 1\n아티스트 이름 2" },
-        new Section { heading = "캐릭터 · 애니메이션", body = "담당자 이름" },
-        new Section { heading = "UI · 모션 그래픽", body = "담당자 이름" },
-        new Section { heading = "사운드", body = "담당자 이름" },
+        // 팀원: 한 사람씩 크게 올라간다
+        new Section { heading = "Team sølve", body = "" },
+        new Section { heading = "", body = "박지은" },
+        new Section { heading = "", body = "양성은" },
         new Section { heading = "음악", body = "RetroVision - Puzzle (2024 Edit) [NCS Release]\nFeel The Rush\n(곡 정보 임시)" },
-        new Section { heading = "사용 에셋", body = "DOTween · FMOD · Cinemachine\nPretendard · 뚝상체 · SF레몬빙수" },
+        new Section { heading = "사용 에셋", body = "DOTween · FMOD · Cinemachine · Spine\nPretendard · Libre Franklin · 뚝상체 · SF레몬빙수" },
         new Section { heading = "Special Thanks", body = "NEOWIZ K-Game Academy 10기\n그리고 플레이해 주신 여러분" },
     };
     [SerializeField] private string endLine = "Thank you for playing!";
@@ -194,9 +192,11 @@ public class CreditRollView : MonoBehaviour, IPauseSubPanel
         foreach (Section section in sections)
         {
             if (section == null) continue;
+            bool nameOnly = string.IsNullOrEmpty(section.heading);
             AddLine(section.heading, 40f, headingColor, true);
-            AddLine(section.body, 34f, bodyColor, false);
-            AddSpacer(90f);
+            // 이름만 있는 칸은 한 사람씩 크게
+            AddLine(section.body, nameOnly ? 64f : 34f, bodyColor, nameOnly);
+            AddSpacer(nameOnly ? 140f : 90f);
         }
         AddSpacer(120f);
         AddLine(endLine, 52f, bodyColor, true);

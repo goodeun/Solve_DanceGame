@@ -1,5 +1,5 @@
 // 음악 스펙트럼(이퀄라이저) 벽. _Bars[] (0~1)를 SpectrumWall이 매 프레임 FMOD FFT로 채운다.
-// 가운데에서 위아래로 퍼지는 막대(칸 나뉜 LED 막대) + 막대 높이를 잇는 물결 선. 가산 합성(투명한 벽).
+// 가운데에서 위아래로 퍼지는 막대(칸 나뉜 LED 막대). 켜진 칸만 보이고 나머지는 완전히 투명(가산 합성).
 Shader "Solve/Spectrum"
 {
     Properties
@@ -12,10 +12,7 @@ Shader "Solve/Spectrum"
         _Segments ("Segments", Range(4, 64)) = 22
         _SegmentGap ("Segment Gap", Range(0, 0.9)) = 0.3
         [Toggle] _Mirror ("Mirror (up & down)", Float) = 1
-        _WaveAmount ("Wave Line", Range(0, 2)) = 1
-        _WaveWidth ("Wave Width", Range(0.001, 0.05)) = 0.01
         _EdgeFade ("Edge Fade", Range(0, 0.4)) = 0.12
-        _BaseAlpha ("Idle Glow", Range(0, 0.5)) = 0.06
     }
     SubShader
     {
@@ -34,7 +31,7 @@ Shader "Solve/Spectrum"
             float _Bars[64];
             float _BarCount;
             float4 _ColorLow, _ColorHigh;
-            float _Intensity, _Gap, _Segments, _SegmentGap, _Mirror, _WaveAmount, _WaveWidth, _EdgeFade, _BaseAlpha;
+            float _Intensity, _Gap, _Segments, _SegmentGap, _Mirror, _EdgeFade;
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -67,17 +64,8 @@ Shader "Solve/Spectrum"
 
                 float3 col = lerp(_ColorLow.rgb, _ColorHigh.rgb, saturate(y / max(v, 0.001)) * 0.8) * bar;
 
-                // 막대 높이를 부드럽게 잇는 물결 선(위·아래)
-                float vNext = saturate(BarAt(id + 1));
-                float vs = lerp(v, vNext, smoothstep(0, 1, fx));
-                float wy = _Mirror > 0.5 ? 0.5 + vs * 0.5 : vs;
-                float wyMirror = _Mirror > 0.5 ? 0.5 - vs * 0.5 : -1;
-                float waveLine = smoothstep(_WaveWidth, 0, abs(i.uv.y - wy)) + smoothstep(_WaveWidth, 0, abs(i.uv.y - wyMirror));
-                col += _ColorHigh.rgb * waveLine * _WaveAmount;
-
-                // 가로 양끝 페이드 + 꺼져 있을 때 은은한 바탕
+                // 가로 양끝 페이드
                 float edge = smoothstep(0, max(_EdgeFade, 0.0001), min(i.uv.x, 1 - i.uv.x));
-                col += _ColorLow.rgb * _BaseAlpha * barMask * seg;
 
                 return fixed4(col * _Intensity * edge, 1);
             }

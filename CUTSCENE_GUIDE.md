@@ -103,3 +103,15 @@ Unity Timeline을 처음 써 보는 사람 기준으로 정리했습니다.
 - **카메라가 안 바뀐다**: Activation 트랙에 카메라 오브젝트가 연결돼 있는지, 카메라의 Priority가 게임 카메라보다 높은지(100) 확인.
 - **에디터에서 WalkingRival이 계속 보인다**: 정상. 플레이하면 시작 시 꺼지고 컷씬 동안만 보인다.
 - 메뉴를 다시 실행해도 이미 컷씬이 있으면 새로 만들지 않는다. 처음부터 다시 하려면 `BossIntroCutscene`을 지우고 실행.
+
+## 6. 보스 등장 연출 보조 (BossEntranceDirector)
+
+`BossIntroCutscene`에 붙어 있다. 컷씬이 시작되면 자동으로 동작하고, 끝나면 정리된다.
+
+- **관객 무리**: 라이벌 경로(`RivalPath`의 점들) 주변에 `Audience` 프리펩을 `Crowd Count`명 세운다. 라이벌이 지나가면 양옆으로 밀려나고 라이벌 쪽을 돌아보며 손가락질하거나 뛴다. 관객 키는 라이벌 키 × `Audience Height Ratio`.
+  - **라이벌이 나올 장소는 `RivalPath` 점(P0 → P1 → P2)을 옮기면 된다.** 관객·카메라가 경로를 따라 자동으로 자리 잡는다.
+- **틸트업 롱샷**: `Cam1_Wide`(0~6.5초)가 라이벌 앞 낮은 곳에서 발 → 머리로 천천히 올려다본다(`Camera Ahead/Height/Side`, `Look From/To`, `Tilt Curve`).
+  - 그다음 `Cam2_Close`(6.5~9.5초) 클로즈업. 걷기는 6.5초(0.8배속으로 천천히), 이후 멈춰 서기.
+- **표정**: 라이벌(MINIUS) 얼굴 블렌드셰이프를 시간에 맞춰 바꾼다. `Expressions`에서 `시간`과 `이름=값` 목록으로 수정.
+  - 쓸 수 있는 이름: Smile, Joy, Angry, Sad, Surprised, Jito, Sleep 과 각각의 Mouth… (MouthSmile, MouthJoy …)
+  - 기본: 0초 시큰둥(Jito + 살짝 웃는 입) → 5.2초 도발(Angry + MouthSmile) → 6.6초 클로즈업에서 씩 웃음(Joy)
