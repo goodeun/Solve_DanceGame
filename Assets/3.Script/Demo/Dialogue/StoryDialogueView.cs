@@ -240,7 +240,7 @@ public class StoryDialogueView : MonoBehaviour
     [Tooltip("말풍선 위치(화면 아래 가운데 기준)")]
     [SerializeField] private Vector2 bubblePosition = new Vector2(200f, 34f);
     [Tooltip("말풍선 글자 영역 여백(원본 픽셀): 왼쪽, 오른쪽, 위, 아래")]
-    [SerializeField] private Vector4 bubbleTextMargin = new Vector4(220f, 150f, 92f, 56f);
+    [SerializeField] private Vector4 bubbleTextMargin = new Vector4(220f, 150f, 100f, 50f);
     [SerializeField] private Color bubbleTextColor = Color.black;
     [SerializeField] private Color bubbleNameColor = Color.black;
     [SerializeField] private Color bubbleNormalTint = Color.white;
@@ -285,9 +285,8 @@ public class StoryDialogueView : MonoBehaviour
         boxImage = BubblePart("Body", s.dialogueBubbleBody, Vector2.zero, bodySize, new Vector2(0.5f, 0.5f));
         boxImage.color = bubbleNormalTint;
 
-        // 꼬리(왼쪽)·기울어진 윗변을 피하고 위아래·양옆에 여백을 둔 글자 영역.
-        // 세로 가운데 정렬이라 한두 줄일 때도 위에 붙지 않고 가운데쯤(조금 아래)에 놓인다.
-        bodyText = DemoUI.CreateText("Body", boxImage.transform, "", baseFontSize, TextAlignmentOptions.Left);
+        // 꼬리(왼쪽)·기울어진 윗변을 피하고 위아래·양옆에 여백을 둔 글자 영역. 위에서부터 채운다.
+        bodyText = DemoUI.CreateText("Body", boxImage.transform, "", baseFontSize, TextAlignmentOptions.TopLeft);
         DemoUI.Stretch((RectTransform)bodyText.transform, bubbleTextMargin.x * k, bubbleTextMargin.y * k, bubbleTextMargin.z * k, bubbleTextMargin.w * k);
         bodyText.color = bubbleTextColor;
 
