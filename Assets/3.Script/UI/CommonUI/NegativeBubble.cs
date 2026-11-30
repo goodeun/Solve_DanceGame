@@ -56,9 +56,13 @@ public class NegativeBubble : MonoBehaviour
     /// <summary>
     /// 커맨드(AAB)로 태클을 물리쳤을 때: 액체(MetaBall)로 터지고 말풍선은 눌렸다가 사라진다.
     /// </summary>
+    /// <summary>태클 말풍선이 실제로 터졌을 때(TACKLE BREAK! 연출 등).</summary>
+    public static event System.Action<Keys> Popped;
+
     public void Pop(Keys seatKey)
     {
         if (!gameObject.activeSelf) return;
+        Popped?.Invoke(seatKey);
 
         // 화면 위치에서 액체 파티클을 터뜨린다(카메라 가까운 고정 깊이 → 화면에서 충분히 크게).
         Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, transform.position);

@@ -48,14 +48,27 @@ public class CommandSuccessFx : MonoBehaviour
         wheel = FindFirstObjectByType<RhythmWheelUI>();
     }
 
-    private void OnEnable() { if (combo != null) combo.OnPhraseHandoff += HandlePhrase; }
-    private void OnDisable() { if (combo != null) combo.OnPhraseHandoff -= HandlePhrase; }
+    private void OnEnable()
+    {
+        if (combo != null) combo.OnPhraseHandoff += HandlePhrase;
+        NegativeBubble.Popped += HandleTacklePopped;
+    }
+
+    private void OnDisable()
+    {
+        if (combo != null) combo.OnPhraseHandoff -= HandlePhrase;
+        NegativeBubble.Popped -= HandleTacklePopped;
+    }
 
     private void HandlePhrase(Keys lastKey, int just, int good, int bad, int miss, KeyCommand command)
     {
         if (command == KeyCommand.None || miss > 0) return;
+        // AAB(TACKLE BREAK!)는 실제로 태클 말풍선을 부쉈을 때만(HandleTacklePopped). 평소 AAB 입력은 연출 없음.
+        if (command == KeyCommand.AAB) return;
         Play(command, lastKey, just >= 3);
     }
+
+    private void HandleTacklePopped(Keys seatKey) => Play(KeyCommand.AAB, seatKey, false);
 
     // ================= Play =================
 
