@@ -33,7 +33,7 @@ public class SeatLightPillars : MonoBehaviour
         {
             StageVisual seat = stage.GetSeat(i);
             if (seat == null) continue;
-            // 객석의 보이는 메시 전부를 감싸는 네모(객석 로컬) → 그 윗면 테두리 안쪽에 기둥
+            // 객석 바닥판의 네모(객석 로컬) → 그 윗면 테두리 안쪽에 기둥
             if (!TryGetSeatBounds(seat.transform, out Bounds local)) continue;
             var holder = new GameObject("SeatLightPillar", typeof(MeshFilter));
             holder.layer = seat.gameObject.layer;
@@ -70,27 +70,39 @@ public class SeatLightPillars : MonoBehaviour
             if (pillar != null) pillar.Fall(success);
     }
 
-    /// <summary>객석 아래 보이는 MeshRenderer 전부를 합친 범위(객석 루트 로컬).</summary>
+    /// <summary>
+    /// 객석 바닥판(보이는 메시 중 가로·세로가 가장 넓고 납작한 것)의 범위(객석 루트 로컬).
+    /// 조명·장식처럼 위로 솟은 메시까지 합치면 윗면이 공중으로 올라가 기둥이 뜨므로 바닥판 하나만 쓴다.
+    /// </summary>
     private static bool TryGetSeatBounds(Transform root, out Bounds local)
     {
         local = default;
-        bool any = false;
+        float bestScore = 0f;
         foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
         {
             if (!renderer.enabled || renderer.GetComponent<FloorLightPillar>() != null) continue;
-            if (renderer.transform.parent != null && renderer.transform.parent.GetComponent<FloorLightPillar>() != null) continue;
             var filter = renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) continue;
-            Bounds mb = filter.sharedMesh.bounds;
-            Vector3 c = mb.center, e = mb.extents;
-            for (int k = 0; k < 8; k++)
-            {
-                Vector3 corner = c + new Vector3((k & 1) == 0 ? -e.x : e.x, (k & 2) == 0 ? -e.y : e.y, (k & 4) == 0 ? -e.z : e.z);
-                Vector3 p = root.InverseTransformPoint(renderer.transform.TransformPoint(corner));
-                if (!any) { local = new Bounds(p, Vector3.zero); any = true; }
-                else local.Encapsulate(p);
-            }
+
+            Bounds b = LocalBounds(root, renderer.transform, filter.sharedMesh.bounds);
+            float area = b.size.x * b.size.z;
+            float flat = b.size.y / Mathf.Max(0.0001f, Mathf.Sqrt(area)); // 납작할수록 작음
+            float score = area / (1f + flat * 4f);
+            if (score > bestScore) { bestScore = score; local = b; }
         }
-        return any;
+        return bestScore > 0f;
+    }
+
+    private static Bounds LocalBounds(Transform root, Transform t, Bounds mb)
+    {
+        Vector3 c = mb.center, e = mb.extents;
+        Bounds result = default;
+        for (int k = 0; k < 8; k++)
+        {
+            Vector3 corner = c + new Vector3((k & 1) == 0 ? -e.x : e.x, (k & 2) == 0 ? -e.y : e.y, (k & 4) == 0 ? -e.z : e.z);
+            Vector3 p = root.InverseTransformPoint(t.TransformPoint(corner));
+            if (k == 0) result = new Bounds(p, Vector3.zero); else result.Encapsulate(p);
+        }
+        return result;
     }
 }
