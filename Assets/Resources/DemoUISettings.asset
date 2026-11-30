@@ -25,6 +25,10 @@ MonoBehaviour:
   changeNextSprite: {fileID: 0}
   dialogueBoxSprite: {fileID: 0}
   dialogueNextIcon: {fileID: 0}
+  dialogueFont: {fileID: 0}
+  dialogueSourceFont: {fileID: 12800000, guid: 6978fbff7e19bd74293d280786351a81, type: 3}
+  playerDialogueFont: {fileID: 0}
+  playerDialogueSourceFont: {fileID: 12800000, guid: 25a55fed546dd7f489ea8ec4c0ad9367, type: 3}
   dialogueBubbleBody: {fileID: 21300000, guid: 5a01be534faf8794dbc41f64da3e8e94, type: 3}
   dialogueBubbleBack: {fileID: 21300000, guid: 61469f67419adc04280e5f10def69236, type: 3}
   dialogueBubbleNameTag: {fileID: 21300000, guid: 3d8ddadd1e70daf4aa3134407f3cb319, type: 3}
