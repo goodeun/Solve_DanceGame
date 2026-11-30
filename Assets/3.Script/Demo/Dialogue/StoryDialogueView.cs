@@ -29,7 +29,7 @@ public class StoryDialogueView : MonoBehaviour
 
     [Header("Typing")]
     [SerializeField, Min(0.005f)] private float charInterval = 0.035f;
-    [SerializeField, Min(10f)] private float baseFontSize = 36f;
+    [SerializeField, Min(10f)] private float baseFontSize = 30f;
     [SerializeField, Min(1f)] private float emphasisScale = 1.35f;
 
     [Header("Style Colors")]
@@ -158,10 +158,78 @@ public class StoryDialogueView : MonoBehaviour
         {
             nextIcon.transform.SetParent(boxImage.transform, false);
             if (nextIcon is TextMeshProUGUI nextText) nextText.color = bubbleTextColor;
-            DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(1f, 0f), new Vector2(60f, 50f), new Vector2(-110f * bubbleScale, 40f * bubbleScale));
+            DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(1f, 0f), new Vector2(60f, 50f), new Vector2(-150f * bubbleScale, 64f * bubbleScale));
         }
         else
             DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(0.5f, 0f), new Vector2(60f, 50f), new Vector2(0f, 30f));
+    }
+
+    // ---------------- 대사 중 게임 HUD 숨김 ----------------
+
+    [Header("Hide During Dialogue")]
+    [Tooltip("대사가 떠 있는 동안 리듬 휠·말풍선(태클/객석 말풍선)을 숨긴다")]
+    [SerializeField] private bool hideGameplayHud = true;
+    [SerializeField, Min(0.01f)] private float hudFadeDuration = 0.2f;
+
+    private bool hudHidden;
+    private readonly List<CanvasGroup> hiddenGroups = new List<CanvasGroup>();
+    private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
+
+    private void SetGameplayHudHidden(bool hide)
+    {
+        if (!hideGameplayHud || hudHidden == hide) return;
+        hudHidden = hide;
+
+        if (hide)
+        {
+            hiddenGroups.Clear();
+            foreach (RhythmWheelUI wheel in FindObjectsByType<RhythmWheelUI>(FindObjectsSortMode.None)) HideGroup(wheel.gameObject);
+            foreach (NGBubbleManager bubbles in FindObjectsByType<NGBubbleManager>(FindObjectsSortMode.None)) HideGroup(bubbles.gameObject);
+            HideWorldBubbles();
+        }
+        else
+        {
+            foreach (CanvasGroup group in hiddenGroups)
+            {
+                if (group == null) continue;
+                group.DOKill();
+                group.DOFade(1f, hudFadeDuration).SetUpdate(true);
+            }
+            hiddenGroups.Clear();
+            foreach (Renderer r in hiddenRenderers) if (r != null) r.enabled = true;
+            hiddenRenderers.Clear();
+        }
+    }
+
+    private void HideGroup(GameObject go)
+    {
+        var group = go.GetComponent<CanvasGroup>();
+        if (group == null) group = go.AddComponent<CanvasGroup>();
+        group.DOKill();
+        group.DOFade(0f, hudFadeDuration).SetUpdate(true);
+        hiddenGroups.Add(group);
+    }
+
+    /// <summary>객석 위 월드 말풍선(Bubble)은 렌더러를 끈다(대사 중 새로 뜬 것도 LateUpdate에서 계속 끔).</summary>
+    private void HideWorldBubbles()
+    {
+        foreach (Bubble bubble in FindObjectsByType<Bubble>(FindObjectsSortMode.None))
+            foreach (Renderer r in bubble.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                r.enabled = false;
+                hiddenRenderers.Add(r);
+            }
+    }
+
+    private void LateUpdate()
+    {
+        if (hudHidden) HideWorldBubbles();
+    }
+
+    private void OnDisable()
+    {
+        SetGameplayHudHidden(false);
     }
 
     // ---------------- 말풍선(리소스) ----------------
@@ -269,6 +337,7 @@ public class StoryDialogueView : MonoBehaviour
 
     private void SetVisible(bool visible)
     {
+        SetGameplayHudHidden(visible);
         if (box != null) box.gameObject.SetActive(visible);
         if (standingImage != null) standingImage.gameObject.SetActive(visible && standingImage.sprite != null);
         if (!visible && gloomOverlay != null) gloomOverlay.color = new Color(gloomOverlay.color.r, gloomOverlay.color.g, gloomOverlay.color.b, 0f);
@@ -470,6 +539,10 @@ public class StoryDialogueView : MonoBehaviour
         boxImage.color = bubbleMode ? bubbleNormalTint : normalBoxColor;
         bodyText.color = bubbleMode ? bubbleTextColor : DemoUI.Settings.text;
         bodyText.fontSize = baseFontSize;
+        // 강조 등으로 커져도 말풍선 밖으로 넘치지 않게 칸에 맞춰 줄인다
+        bodyText.enableAutoSizing = true;
+        bodyText.fontSizeMin = 16f;
+        bodyText.fontSizeMax = baseFontSize;
         // 기본 대사는 부산단디고딕, 플레이어 대사는 Mona(DemoUISettings의 Dialogue Fonts)
         TMP_FontAsset lineFont = DemoUI.DialogueFont(line.isPlayerLine);
         if (lineFont != null && bodyText.font != lineFont) bodyText.font = lineFont;
@@ -480,6 +553,7 @@ public class StoryDialogueView : MonoBehaviour
         {
             case DialogueStyle.Emphasis:
                 bodyText.fontSize = baseFontSize * emphasisScale;
+                bodyText.fontSizeMax = baseFontSize * emphasisScale;
                 bodyText.fontStyle = FontStyles.Bold;
                 box.DOPunchScale(Vector3.one * 0.04f, 0.3f, 6, 0.5f).SetUpdate(true);
                 FadeGloom(0f);

@@ -159,7 +159,32 @@ public class FloorLightPillar : MonoBehaviour
             float max = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
             if (max > 0.0001f) color = new Color(color.r / max, color.g / max, color.b / max, 1f);
         }
+        baseColor = color;
         material.SetColor(ColorId, color);
+    }
+
+    // ================= Beat flicker =================
+
+    private Color baseColor = Color.white;
+    private float beatFlicker;
+    private RhythmWheelTiming timing;
+
+    /// <summary>켜져 있는 동안 박자마다 '팟' 밝아졌다가 살짝 어두워지는 점멸(꺼지지는 않음). 0이면 없음, 0.3이면 최대 30% 어두워짐.</summary>
+    public void SetBeatFlicker(float amount) => beatFlicker = Mathf.Clamp01(amount);
+
+    private void LateUpdate()
+    {
+        if (beatFlicker <= 0f || !active || material == null) return;
+        if (timing == null)
+        {
+            timing = FindFirstObjectByType<RhythmWheelTiming>();
+            if (timing == null) return;
+        }
+        float env = 1f;
+        if (timing.TryGetCurrentBeatTiming(timing.ElapsedSeconds, out int beat, out float offset, out float duration) && duration > 0f)
+            env = Mathf.Exp(-6f * Mathf.Clamp01(offset / duration)); // 박 시작에 1 → 빠르게 줄어듦
+        float factor = 1f - beatFlicker * (1f - env);
+        material.SetColor(ColorId, baseColor * factor);
     }
 
     // ================= Build =================
