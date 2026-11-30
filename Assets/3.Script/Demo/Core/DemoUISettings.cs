@@ -29,6 +29,13 @@ public class DemoUISettings : ScriptableObject
     public Sprite changeNextSprite;
     public Sprite dialogueBoxSprite;
     public Sprite dialogueNextIcon;
+
+    [Header("Dialogue Speech Bubble (넣으면 네모 대사창 대신 이 말풍선)")]
+    [Tooltip("흰 말풍선 몸통(번개 꼬리·망점)")] public Sprite dialogueBubbleBody;
+    [Tooltip("몸통 뒤 판(흰색 실루엣) → 페이즈 색으로 칠해지고 박자에 맞춰 아래로 커진다")] public Sprite dialogueBubbleBack;
+    [Tooltip("이름표")] public Sprite dialogueBubbleNameTag;
+    [Tooltip("앞 스피커(둥근 스피커, 맨 앞)")] public Sprite dialogueBubbleFrontSpeaker;
+    [Tooltip("뒤 스피커(확성기, 몸통 뒤)")] public Sprite dialogueBubbleRearSpeaker;
     [Tooltip("Spine 대사창 프리펩(SkeletonGraphic + SpineBubbleSkin). 넣으면 대사창 이미지 대신 쓴다. SPINE_BUBBLE_GUIDE.md 참고")]
     public GameObject dialogueBoxSpinePrefab;
 

@@ -25,6 +25,11 @@ MonoBehaviour:
   changeNextSprite: {fileID: 0}
   dialogueBoxSprite: {fileID: 0}
   dialogueNextIcon: {fileID: 0}
+  dialogueBubbleBody: {fileID: 21300000, guid: 5a01be534faf8794dbc41f64da3e8e94, type: 3}
+  dialogueBubbleBack: {fileID: 21300000, guid: 61469f67419adc04280e5f10def69236, type: 3}
+  dialogueBubbleNameTag: {fileID: 21300000, guid: 3d8ddadd1e70daf4aa3134407f3cb319, type: 3}
+  dialogueBubbleFrontSpeaker: {fileID: 21300000, guid: 8306153f4f017a84da226b284f464d30, type: 3}
+  dialogueBubbleRearSpeaker: {fileID: 21300000, guid: 53bd9c4d80422504687ca08f00f5be8c, type: 3}
   dialogueBoxSpinePrefab: {fileID: 0}
   useLoadingScreen: 1
   loadingCharacterPrefab: {fileID: 874495289654536597, guid: 2f5f057bb5e13fa47943020f7b8b3b60, type: 3}

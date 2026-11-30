@@ -96,43 +96,51 @@ public class StoryDialogueView : MonoBehaviour
         standingImage.preserveAspect = true;
         standingImage.raycastTarget = false;
 
-        boxImage = DemoUI.CreatePanel("Box", canvas.transform, normalBoxColor, s.dialogueBoxSprite);
-        box = (RectTransform)boxImage.transform;
-        box.anchorMin = new Vector2(0f, 0f);
-        box.anchorMax = new Vector2(1f, 0f);
-        box.pivot = new Vector2(0.5f, 0f);
-        box.offsetMin = new Vector2(520f, 40f);
-        box.offsetMax = new Vector2(-120f, 330f);
-        var outline = boxImage.gameObject.AddComponent<Outline>();
-        outline.effectColor = s.magenta;
-        outline.effectDistance = new Vector2(4f, -4f);
-
-        // Spine 대사창(있으면 이미지 대신 꿈틀거리는 말풍선). 글자보다 뒤에 깔린다.
-        if (s.dialogueBoxSpinePrefab != null)
+        // 말풍선 리소스가 있으면 네모 대사창 대신 말풍선(스피커·이름표·페이즈 색 뒤판)
+        if (s.dialogueBubbleBody != null)
         {
-            GameObject spine = Instantiate(s.dialogueBoxSpinePrefab, box, false);
-            spine.name = "SpineBox";
-            spine.transform.SetAsFirstSibling();
-            boxSkin = spine.GetComponent<SpineBubbleSkin>();
-            if (boxSkin == null) boxSkin = spine.GetComponentInChildren<SpineBubbleSkin>(true);
-            if (boxSkin != null && boxSkin.IsReady)
-            {
-                boxImage.enabled = false;
-                outline.enabled = false;
-            }
+            BuildBubble(canvas.transform, s);
         }
+        else
+        {
+            boxImage = DemoUI.CreatePanel("Box", canvas.transform, normalBoxColor, s.dialogueBoxSprite);
+            box = (RectTransform)boxImage.transform;
+            box.anchorMin = new Vector2(0f, 0f);
+            box.anchorMax = new Vector2(1f, 0f);
+            box.pivot = new Vector2(0.5f, 0f);
+            box.offsetMin = new Vector2(520f, 40f);
+            box.offsetMax = new Vector2(-120f, 330f);
+            var outline = boxImage.gameObject.AddComponent<Outline>();
+            outline.effectColor = s.magenta;
+            outline.effectDistance = new Vector2(4f, -4f);
 
-        nameText = DemoUI.CreateText("Name", box, "", 40f, TextAlignmentOptions.Left, true);
-        var nameRect = (RectTransform)nameText.transform;
-        nameRect.anchorMin = new Vector2(0f, 1f);
-        nameRect.anchorMax = new Vector2(1f, 1f);
-        nameRect.pivot = new Vector2(0f, 0f);
-        nameRect.offsetMin = new Vector2(30f, 6f);
-        nameRect.offsetMax = new Vector2(-30f, 66f);
-        nameText.color = s.cyan;
+            // Spine 대사창(있으면 이미지 대신 꿈틀거리는 말풍선). 글자보다 뒤에 깔린다.
+            if (s.dialogueBoxSpinePrefab != null)
+            {
+                GameObject spine = Instantiate(s.dialogueBoxSpinePrefab, box, false);
+                spine.name = "SpineBox";
+                spine.transform.SetAsFirstSibling();
+                boxSkin = spine.GetComponent<SpineBubbleSkin>();
+                if (boxSkin == null) boxSkin = spine.GetComponentInChildren<SpineBubbleSkin>(true);
+                if (boxSkin != null && boxSkin.IsReady)
+                {
+                    boxImage.enabled = false;
+                    outline.enabled = false;
+                }
+            }
 
-        bodyText = DemoUI.CreateText("Body", box, "", baseFontSize, TextAlignmentOptions.TopLeft);
-        DemoUI.Stretch((RectTransform)bodyText.transform, 50f, 50f, 40f, 60f);
+            nameText = DemoUI.CreateText("Name", box, "", 40f, TextAlignmentOptions.Left, true);
+            var nameRect = (RectTransform)nameText.transform;
+            nameRect.anchorMin = new Vector2(0f, 1f);
+            nameRect.anchorMax = new Vector2(1f, 1f);
+            nameRect.pivot = new Vector2(0f, 0f);
+            nameRect.offsetMin = new Vector2(30f, 6f);
+            nameRect.offsetMax = new Vector2(-30f, 66f);
+            nameText.color = s.cyan;
+
+            bodyText = DemoUI.CreateText("Body", box, "", baseFontSize, TextAlignmentOptions.TopLeft);
+            DemoUI.Stretch((RectTransform)bodyText.transform, 50f, 50f, 40f, 60f);
+        }
 
         if (s.dialogueNextIcon != null)
         {
@@ -146,7 +154,117 @@ public class StoryDialogueView : MonoBehaviour
             icon.color = s.green;
             nextIcon = icon;
         }
-        DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(0.5f, 0f), new Vector2(60f, 50f), new Vector2(0f, 30f));
+        if (bubbleMode)
+        {
+            nextIcon.transform.SetParent(boxImage.transform, false);
+            if (nextIcon is TextMeshProUGUI nextText) nextText.color = bubbleTextColor;
+            DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(1f, 0f), new Vector2(60f, 50f), new Vector2(-110f * bubbleScale, 40f * bubbleScale));
+        }
+        else
+            DemoUI.Place((RectTransform)nextIcon.transform, new Vector2(0.5f, 0f), new Vector2(60f, 50f), new Vector2(0f, 30f));
+    }
+
+    // ---------------- 말풍선(리소스) ----------------
+
+    [Header("Speech Bubble")]
+    [Tooltip("말풍선 크기 배수(원본 픽셀 기준)")]
+    [SerializeField, Range(0.4f, 1.5f)] private float bubbleScale = 0.92f;
+    [Tooltip("말풍선 위치(화면 아래 가운데 기준)")]
+    [SerializeField] private Vector2 bubblePosition = new Vector2(200f, 34f);
+    [SerializeField] private Color bubbleTextColor = Color.black;
+    [SerializeField] private Color bubbleNameColor = Color.black;
+    [SerializeField] private Color bubbleNormalTint = Color.white;
+    [SerializeField] private Color bubbleAngryTint = new Color(1f, 0.72f, 0.72f, 1f);
+    [SerializeField] private Color bubbleGloomyTint = new Color(0.76f, 0.8f, 0.95f, 1f);
+    [SerializeField] private Color bubbleGloomyTextColor = new Color(0.12f, 0.16f, 0.35f, 1f);
+    [SerializeField] private Color fallbackPhaseColor = new Color(0.6f, 0.5f, 1f, 1f);
+
+    private bool bubbleMode;
+    private Image bubbleBack;
+
+    /// <summary>
+    /// 말풍선 배치(원본 픽셀, 몸통 왼쪽 위 기준·아래가 +y). 겹침 순서(위→아래): frontSpeaker, nameTag, body, rearSpeaker, back.
+    /// </summary>
+    private void BuildBubble(Transform canvas, DemoUISettings s)
+    {
+        bubbleMode = true;
+        float k = bubbleScale;
+        Vector2 bodySize = s.dialogueBubbleBody.rect.size;
+
+        box = DemoUI.CreateRect("Bubble", canvas);
+        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
+        box.pivot = new Vector2(0.5f, 0f);
+        box.sizeDelta = bodySize * k;
+        box.anchoredPosition = bubblePosition;
+
+        // 맨 뒤: 페이즈 색 뒤판(아래로 쿵쿵)
+        if (s.dialogueBubbleBack != null)
+        {
+            Vector2 size = s.dialogueBubbleBack.rect.size;
+            bubbleBack = BubblePart("Back", s.dialogueBubbleBack, new Vector2(bodySize.x - size.x - 4f, bodySize.y - size.y + 12f), size, new Vector2(0.5f, 1f));
+            var bounce = bubbleBack.gameObject.AddComponent<BeatBounce>();
+            bounce.Configure(0.05f, new Vector2(0.15f, 1f), new Vector2(0f, -4f), 1.6f, 0.55f);
+            bounce.Rebase();
+        }
+
+        // 뒤 스피커(확성기) - 몸통 뒤
+        if (s.dialogueBubbleRearSpeaker != null)
+            AddSpeaker(BubblePart("RearSpeaker", s.dialogueBubbleRearSpeaker, new Vector2(339f, -125f), s.dialogueBubbleRearSpeaker.rect.size, new Vector2(0.5f, 0.5f)), 0.1f);
+
+        // 몸통
+        boxImage = BubblePart("Body", s.dialogueBubbleBody, Vector2.zero, bodySize, new Vector2(0.5f, 0.5f));
+        boxImage.color = bubbleNormalTint;
+
+        bodyText = DemoUI.CreateText("Body", boxImage.transform, "", baseFontSize, TextAlignmentOptions.TopLeft);
+        // 꼬리(왼쪽)·윗변 기울기를 피한 글자 영역
+        DemoUI.Stretch((RectTransform)bodyText.transform, 200f * k, 120f * k, 70f * k, 50f * k);
+        bodyText.color = bubbleTextColor;
+
+        // 이름표 + 이름
+        Transform nameParent = box;
+        if (s.dialogueBubbleNameTag != null)
+            nameParent = BubblePart("NameTag", s.dialogueBubbleNameTag, new Vector2(100f, -54f), s.dialogueBubbleNameTag.rect.size, new Vector2(0.5f, 0.5f)).transform;
+        nameText = DemoUI.CreateText("Name", nameParent, "", 40f, TextAlignmentOptions.Center, true);
+        DemoUI.Stretch((RectTransform)nameText.transform, 24f * k, 44f * k, 14f * k, 30f * k);
+        nameText.color = bubbleNameColor;
+        nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        nameText.enableAutoSizing = true;
+        nameText.fontSizeMin = 18f;
+        nameText.fontSizeMax = 40f;
+
+        // 맨 앞: 둥근 스피커
+        if (s.dialogueBubbleFrontSpeaker != null)
+            AddSpeaker(BubblePart("FrontSpeaker", s.dialogueBubbleFrontSpeaker, new Vector2(341f, -50f), s.dialogueBubbleFrontSpeaker.rect.size, new Vector2(0.5f, 0.5f)), 0.14f);
+    }
+
+    /// <summary>원본 픽셀 좌표(몸통 왼쪽 위 기준, 아래가 +y)로 말풍선 조각을 놓는다.</summary>
+    private Image BubblePart(string name, Sprite sprite, Vector2 topLeft, Vector2 size, Vector2 pivot)
+    {
+        float k = bubbleScale;
+        var image = DemoUI.CreatePanel(name, box, Color.white, sprite);
+        image.type = Image.Type.Simple;
+        image.raycastTarget = false;
+        var rect = image.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = pivot;
+        rect.sizeDelta = size * k;
+        rect.anchoredPosition = new Vector2((topLeft.x + size.x * pivot.x) * k, -(topLeft.y + size.y * (1f - pivot.y)) * k);
+        return image;
+    }
+
+    private static void AddSpeaker(Image speaker, float amount)
+    {
+        var bounce = speaker.gameObject.AddComponent<BeatBounce>();
+        bounce.Configure(amount, Vector2.one, Vector2.zero, 1.6f, 0.55f);
+        bounce.Rebase();
+    }
+
+    private void Update()
+    {
+        if (!bubbleMode || bubbleBack == null || !bubbleBack.isActiveAndEnabled) return;
+        Color phase = PhaseController.Instance != null ? PhaseController.Instance.CurrentBaseColor : fallbackPhaseColor;
+        phase.a = 1f;
+        bubbleBack.color = phase;
     }
 
     private void SetVisible(bool visible)
@@ -349,8 +467,8 @@ public class StoryDialogueView : MonoBehaviour
 
         // 분류별 연출
         box.DOKill(true);
-        boxImage.color = normalBoxColor;
-        bodyText.color = DemoUI.Settings.text;
+        boxImage.color = bubbleMode ? bubbleNormalTint : normalBoxColor;
+        bodyText.color = bubbleMode ? bubbleTextColor : DemoUI.Settings.text;
         bodyText.fontSize = baseFontSize;
         bodyText.fontStyle = FontStyles.Normal;
         gloomOverlay.DOKill();
@@ -365,7 +483,7 @@ public class StoryDialogueView : MonoBehaviour
                 break;
 
             case DialogueStyle.Angry:
-                boxImage.color = angryBoxColor;
+                boxImage.color = bubbleMode ? bubbleAngryTint : angryBoxColor;
                 bodyText.fontStyle = FontStyles.Bold;
                 box.DOShakeAnchorPos(0.4f, 18f, 30, 90f, false, true).SetEase(Ease.OutQuad).SetUpdate(true);
                 PlaySfx(angrySfxEvent);
@@ -373,8 +491,8 @@ public class StoryDialogueView : MonoBehaviour
                 break;
 
             case DialogueStyle.Gloomy:
-                boxImage.color = gloomyBoxColor;
-                bodyText.color = gloomyTextColor;
+                boxImage.color = bubbleMode ? bubbleGloomyTint : gloomyBoxColor;
+                bodyText.color = bubbleMode ? bubbleGloomyTextColor : gloomyTextColor;
                 bodyText.fontStyle = FontStyles.Italic;
                 PlaySfx(gloomySfxEvent);
                 FadeGloom(0.45f);
