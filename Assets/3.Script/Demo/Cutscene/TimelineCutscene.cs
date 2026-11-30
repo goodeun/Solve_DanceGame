@@ -66,6 +66,13 @@ public class TimelineCutscene : MonoBehaviour
     [SerializeField, Range(0f, 0.25f)] private float letterboxHeight = 0.11f;
     [SerializeField, Min(0f)] private float letterboxDuration = 0.45f;
 
+    [Header("End")]
+    [Tooltip("0보다 크면 이 시간(초)에 컷씬이 끝난 것으로 보고 다음 흐름(대사 등)으로 넘긴다. Timeline은 멈추지 않고 계속 재생돼 " +
+             "마지막 클립(예: Idle 반복)이 이어지다가 Finish 때 멈춘다. 0이면 Timeline 끝에서 마지막 장면을 멈춰 둔다")]
+    [SerializeField, Min(0f)] private float completeAt = 0f;
+    [Tooltip("Dialogue Cue 대사 동안 Timeline을 멈출지(끄면 캐릭터가 계속 움직인다)")]
+    [SerializeField] private bool pauseOnDialogue = true;
+
     [Header("Skip")]
     [SerializeField] private bool allowSkip = true;
     [SerializeField, Min(0.1f)] private float skipHoldSeconds = 0.8f;
@@ -132,16 +139,17 @@ public class TimelineCutscene : MonoBehaviour
         SetSpeed(1);
 
         double duration = director.duration;
+        double end = completeAt > 0f ? Math.Min(completeAt, duration) : duration;
         bool skipped = false;
 
-        while (director.time < duration - 0.0001)
+        while (director.time < end - 0.0001)
         {
             // 대사 큐
             DialogueCue cue = NextCue(director.time);
             if (cue != null)
             {
                 cue.fired = true;
-                SetSpeed(0);
+                if (pauseOnDialogue) SetSpeed(0);
                 bool done = false;
                 StoryDialogueView.GetOrCreate().Play(cue.lines, () => done = true);
                 while (!done && !skipped)
@@ -161,11 +169,25 @@ public class TimelineCutscene : MonoBehaviour
             yield return null;
         }
 
-        // 마지막 장면으로(건너뛰기 포함)
-        director.time = duration;
-        director.Evaluate();
-        SetSpeed(0);
-        ApplyMoves(duration);
+        if (completeAt > 0f)
+        {
+            // 끝 지점 이후는 계속 재생(Idle 등 반복) → 대사 중에도 캐릭터가 멈춰 있지 않다
+            if (skipped)
+            {
+                director.time = end;
+                director.Evaluate();
+            }
+            SetSpeed(1);
+            ApplyMoves(director.time);
+        }
+        else
+        {
+            // 마지막 장면으로(건너뛰기 포함)
+            director.time = duration;
+            director.Evaluate();
+            SetSpeed(0);
+            ApplyMoves(duration);
+        }
         if (skipLabel != null) skipLabel.gameObject.SetActive(false);
 
         running = false;

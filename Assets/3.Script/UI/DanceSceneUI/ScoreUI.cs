@@ -37,7 +37,7 @@ public class ScoreUI : MonoBehaviour
     [Tooltip("첫 숫자 기울기(도, +면 반시계)")]
     [SerializeField, Range(-30f, 30f)] private float leadDigitTilt = 6f;
     [Tooltip("점수 글자 전체 기울기(도, +면 오른쪽이 올라감, -면 오른쪽이 내려감). 시안처럼 HUD 띠 각도에 맞추기")]
-    [SerializeField, Range(-30f, 30f)] private float textTilt = -4f;
+    [SerializeField, Range(-30f, 30f)] private float textTilt = -8.9f;
     [SerializeField] private bool usePhaseColor = true;
     [SerializeField] private Color fallbackColor = new Color(1f, 0.25f, 0.9f, 1f);
     [SerializeField, Min(0f)] private float colorFollowSpeed = 6f;

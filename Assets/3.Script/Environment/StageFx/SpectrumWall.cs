@@ -12,7 +12,7 @@ public class SpectrumWall : MonoBehaviour
 {
     [Header("Placement (DanceSceneEnvironment 기준 로컬)")]
     [SerializeField] private Vector3 wallPosition = new Vector3(0f, 26f, 78f);
-    [SerializeField] private Vector2 wallSize = new Vector2(170f, 44f);
+    [SerializeField] private Vector2 wallSize = new Vector2(130f, 28f);
     [Tooltip("카메라 쪽을 보게 자동 회전")]
     [SerializeField] private bool faceCamera = true;
     [Tooltip("와이드 스크린처럼 양 끝이 무대 쪽으로 말리는 정도(전체 호의 각도, 0 = 평면)")]

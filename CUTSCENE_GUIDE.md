@@ -115,3 +115,5 @@ Unity Timeline을 처음 써 보는 사람 기준으로 정리했습니다.
 - **표정**: 라이벌(MINIUS) 얼굴 블렌드셰이프를 시간에 맞춰 바꾼다. `Expressions`에서 `시간`과 `이름=값` 목록으로 수정.
   - 쓸 수 있는 이름: Smile, Joy, Angry, Sad, Surprised, Jito, Sleep 과 각각의 Mouth… (MouthSmile, MouthJoy …)
   - 기본: 0초 시큰둥(Jito + 살짝 웃는 입) → 5.2초 도발(Angry + MouthSmile) → 6.6초 클로즈업에서 씩 웃음(Joy)
+- **클로즈업**: `Cam2_Close`도 라이벌 위치를 따라 얼굴 앞에서 잡는다(`Close Ahead/Height/Side/Look`). 두 카메라 모두 RivalPath를 옮기면 같이 따라간다.
+- **대사 중 Idle**: Timeline의 마지막 클립이 `Rival_Idle_InPlace`(반복)이고, TimelineCutscene의 `Complete At`(9.5초)에 컷씬이 끝난 것으로 처리된 뒤에도 Timeline은 계속 재생돼 대사 동안 보스가 Idle로 움직인다. `Pause On Dialogue`를 끄면 컷씬 중 대사(Dialogue Cues)에서도 멈추지 않는다.

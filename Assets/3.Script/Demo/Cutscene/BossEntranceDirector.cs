@@ -10,6 +10,7 @@ using UnityEngine;
 /// 3) 표정: 라이벌 얼굴 블렌드셰이프(MINIUS: Jito, Smile, Joy, Angry, Surprised, Sad + Mouth…)를 시간에 맞춰 바꾼다.
 /// 모든 크기는 라이벌 키 기준이라 모델 크기와 상관없이 맞는다. 시간은 Timeline 시간(대사 중엔 멈춤).
 /// </summary>
+[DefaultExecutionOrder(-50)] // Cinemachine Brain보다 먼저 카메라 위치를 정한다
 public class BossEntranceDirector : MonoBehaviour
 {
     [Serializable]
@@ -53,6 +54,14 @@ public class BossEntranceDirector : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float lookFrom = 0.02f;
     [SerializeField, Range(0f, 1.2f)] private float lookTo = 0.9f;
 
+    [Header("Close-up (얼굴 클로즈업, 경로 끝에서 라이벌을 따라감)")]
+    [SerializeField] private string closeCameraName = "Cam2_Close";
+    [Tooltip("라이벌 앞쪽 거리(키 배수)")]
+    [SerializeField] private float closeAhead = 0.75f;
+    [SerializeField] private float closeHeight = 0.82f;
+    [SerializeField] private float closeSide = 0.22f;
+    [SerializeField, Range(0f, 1.2f)] private float closeLook = 0.84f;
+
     [Header("Expression (얼굴)")]
     [Tooltip("얼굴 블렌드셰이프가 있는 메시 이름")]
     [SerializeField] private string faceMeshName = "Body";
@@ -67,6 +76,7 @@ public class BossEntranceDirector : MonoBehaviour
     private readonly List<CrowdMember> crowd = new List<CrowdMember>();
     private GameObject crowdRoot;
     private Transform tiltCamera;
+    private Transform closeCamera;
     private SkinnedMeshRenderer face;
     private readonly Dictionary<int, float> faceCurrent = new Dictionary<int, float>();
     private readonly Dictionary<int, float> faceTarget = new Dictionary<int, float>();
@@ -108,6 +118,7 @@ public class BossEntranceDirector : MonoBehaviour
         running = true;
         if (walker != null) walkerHeight = Mathf.Max(0.3f, MeasureHeight(walker.gameObject));
         tiltCamera = StageFace.FindByName(tiltCameraName, transform);
+        closeCamera = StageFace.FindByName(closeCameraName, transform);
         face = FindFace();
         SpawnCrowd();
     }
@@ -125,6 +136,7 @@ public class BossEntranceDirector : MonoBehaviour
         float time = (float)cutscene.CurrentTime;
         UpdateCrowd();
         UpdateTilt(time);
+        UpdateClose();
         UpdateFace(time);
     }
 
@@ -233,6 +245,19 @@ public class BossEntranceDirector : MonoBehaviour
         Vector3 cam = basePos + forward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight + Vector3.up * cameraHeight * walkerHeight;
         Vector3 look = basePos + Vector3.up * Mathf.Lerp(lookFrom, lookTo, k) * walkerHeight;
         tiltCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
+    }
+
+    private void UpdateClose()
+    {
+        if (closeCamera == null || !closeCamera.gameObject.activeInHierarchy) return;
+        Vector3 forward = walker.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
+        forward.Normalize();
+        Vector3 side = Vector3.Cross(Vector3.up, forward);
+        Vector3 cam = walker.position + forward * closeAhead * walkerHeight + side * closeSide * walkerHeight + Vector3.up * closeHeight * walkerHeight;
+        Vector3 look = walker.position + Vector3.up * closeLook * walkerHeight;
+        closeCamera.SetPositionAndRotation(cam, Quaternion.LookRotation(look - cam, Vector3.up));
     }
 
     // ================= Face =================

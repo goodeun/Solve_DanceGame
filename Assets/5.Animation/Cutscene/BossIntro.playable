@@ -59,7 +59,7 @@ MonoBehaviour:
     m_Start: 6.5
     m_ClipIn: 0
     m_Asset: {fileID: 2657535662581063495}
-    m_Duration: 3
+    m_Duration: 60
     m_TimeScale: 1
     m_ParentTrack: {fileID: -3954880953130610132}
     m_EaseInDuration: 0
@@ -267,7 +267,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 030f85c3f73729f4f976f66ffb23b875, type: 3}
   m_Name: Rival_Ready
   m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AnimationPlayableAsset
-  m_Clip: {fileID: 7400000, guid: dd6407d1a604ad14883a4c1dc4abc3bf, type: 2}
+  m_Clip: {fileID: 7400000, guid: 85e7840da5284b5485612e8ec0bdeb92, type: 2}
   m_Position: {x: 0, y: 0, z: 0}
   m_EulerAngles: {x: 0, y: 0, z: 0}
   m_UseTrackMatchFields: 1
@@ -371,7 +371,7 @@ MonoBehaviour:
     m_Start: 6.5
     m_ClipIn: 0
     m_Asset: {fileID: 5722152222812626311}
-    m_Duration: 3
+    m_Duration: 60
     m_TimeScale: 1
     m_ParentTrack: {fileID: 7626628432745263149}
     m_EaseInDuration: 0
@@ -435,7 +435,7 @@ MonoBehaviour:
     m_PreExtrapolationMode: 1
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: "\uBA48\uCDB0 \uC11C\uAE30"
+    m_DisplayName: "\uB300\uAE30 Idle"
   m_Markers:
     m_Objects: []
   m_InfiniteClipPreExtrapolation: 0

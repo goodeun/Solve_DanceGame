@@ -2034,7 +2034,7 @@ MonoBehaviour:
   fontSize: 53.1
   leadDigitSize: 72.15
   leadDigitTilt: 6
-  textTilt: -4
+  textTilt: -8.9
   usePhaseColor: 1
   fallbackColor: {r: 1, g: 0.25, b: 0.9, a: 1}
   colorFollowSpeed: 6

@@ -2940,7 +2940,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpectrumWall
   wallPosition: {x: 0, y: 26, z: 78}
-  wallSize: {x: 170, y: 44}
+  wallSize: {x: 130, y: 28}
   faceCamera: 1
   curveAngle: 50
   curveSegments: 48
@@ -2968,14 +2968,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FeverEdgeGlow
   edgeColor: {r: 1, g: 1, b: 1, a: 1}
-  edgeAlpha: 0.75
-  edgeWidth: 0.16
-  beatPulse: 0.35
+  edgeAlpha: 0.32
+  edgeWidth: 0.35
+  edgeRoundness: 5
+  beatPulse: 0.2
   fadeIn: 0.35
   fadeOut: 0.6
   sortingOrder: -5
   useBloomVolume: 1
-  bloomIntensity: 1.2
+  bloomIntensity: 0.45
   bloomThreshold: 0.8
 --- !u!1 &8290092551574222450
 GameObject:

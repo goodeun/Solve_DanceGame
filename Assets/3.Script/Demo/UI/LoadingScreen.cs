@@ -185,7 +185,15 @@ public class LoadingScreen : MonoBehaviour
         DOTween.Sequence().SetUpdate(true).SetLink(nextPrompt.gameObject)
             .Append(cg.DOFade(1f, 0.15f))
             .Join(nextPrompt.DOScale(1f, 0.2f).SetEase(Ease.OutBack, 2.5f))
-            .OnComplete(() => cg.DOFade(0.25f, 0.45f).SetLoops(-1, LoopType.Yoyo).SetUpdate(true).SetLink(nextPrompt.gameObject));
+            .OnComplete(() =>
+            {
+                // 부드러운 페이드 없이 딱딱 켜졌다 꺼지는 깜빡임
+                DOTween.Sequence().SetUpdate(true).SetLink(nextPrompt.gameObject).SetLoops(-1)
+                    .AppendInterval(0.5f)
+                    .AppendCallback(() => cg.alpha = 0f)
+                    .AppendInterval(0.3f)
+                    .AppendCallback(() => cg.alpha = 1f);
+            });
     }
 
     // ================= Character =================
@@ -249,6 +257,9 @@ public class LoadingScreen : MonoBehaviour
 
     private static void Strip(GameObject clone)
     {
+        // 'Player' 태그가 남아 있으면 새 씬의 FeverCamera 등이 FindWithTag("Player")로 이 복제본을 잡아 버린다.
+        foreach (Transform t in clone.GetComponentsInChildren<Transform>(true))
+            t.gameObject.tag = "Untagged";
         for (int pass = 0; pass < 3; pass++)
         {
             foreach (MonoBehaviour mb in clone.GetComponentsInChildren<MonoBehaviour>(true))
