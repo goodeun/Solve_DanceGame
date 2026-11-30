@@ -55,9 +55,14 @@ public sealed class PhaseController : MonoBehaviour
 
     public static PhaseController Instance { get; private set; }
 
+    private Color[] phaseColors;
+    public Color[] phase_Colors => phaseColors;
+
     private void Awake()
     {
         Instance = this;
+        phaseColors = new[] { popColor, hipHopColor, technoColor };
+
         scoreManager ??= FindFirstObjectByType<ScoreManager>();
         mainFloorController ??= FindFirstObjectByType<MainFloorController>();
     }
