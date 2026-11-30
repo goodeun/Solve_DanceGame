@@ -30,6 +30,16 @@ public class DemoUISettings : ScriptableObject
     public Sprite dialogueBoxSprite;
     public Sprite dialogueNextIcon;
 
+    [Header("Dialogue Fonts (대사 글꼴)")]
+    [Tooltip("기본 대사 글꼴(TMP 폰트 에셋). 비우면 아래 원본 폰트로 실행 중 한글 동적 TMP 폰트를 만든다")]
+    public TMP_FontAsset dialogueFont;
+    [Tooltip("기본 대사 글꼴 원본(.ttf/.otf). 예: 부산단디고딕")]
+    public Font dialogueSourceFont;
+    [Tooltip("플레이어 대사 글꼴(TMP 폰트 에셋). 비우면 아래 원본 폰트로 동적 생성")]
+    public TMP_FontAsset playerDialogueFont;
+    [Tooltip("플레이어 대사 글꼴 원본(.ttf/.otf). 예: Mona")]
+    public Font playerDialogueSourceFont;
+
     [Header("Dialogue Speech Bubble (넣으면 네모 대사창 대신 이 말풍선)")]
     [Tooltip("흰 말풍선 몸통(번개 꼬리·망점)")] public Sprite dialogueBubbleBody;
     [Tooltip("몸통 뒤 판(흰색 실루엣) → 페이즈 색으로 칠해지고 박자에 맞춰 아래로 커진다")] public Sprite dialogueBubbleBack;

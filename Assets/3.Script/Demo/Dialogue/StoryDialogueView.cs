@@ -29,7 +29,7 @@ public class StoryDialogueView : MonoBehaviour
 
     [Header("Typing")]
     [SerializeField, Min(0.005f)] private float charInterval = 0.035f;
-    [SerializeField, Min(10f)] private float baseFontSize = 46f;
+    [SerializeField, Min(10f)] private float baseFontSize = 36f;
     [SerializeField, Min(1f)] private float emphasisScale = 1.35f;
 
     [Header("Style Colors")]
@@ -470,6 +470,9 @@ public class StoryDialogueView : MonoBehaviour
         boxImage.color = bubbleMode ? bubbleNormalTint : normalBoxColor;
         bodyText.color = bubbleMode ? bubbleTextColor : DemoUI.Settings.text;
         bodyText.fontSize = baseFontSize;
+        // 기본 대사는 부산단디고딕, 플레이어 대사는 Mona(DemoUISettings의 Dialogue Fonts)
+        TMP_FontAsset lineFont = DemoUI.DialogueFont(line.isPlayerLine);
+        if (lineFont != null && bodyText.font != lineFont) bodyText.font = lineFont;
         bodyText.fontStyle = FontStyles.Normal;
         gloomOverlay.DOKill();
 

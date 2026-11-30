@@ -41,6 +41,29 @@ public static class DemoUI
             return Settings.bodyFont != null ? Settings.bodyFont : TMP_Settings.defaultFontAsset;
         }
     }
+    private static readonly System.Collections.Generic.Dictionary<Font, TMP_FontAsset> dynamicFonts = new System.Collections.Generic.Dictionary<Font, TMP_FontAsset>();
+
+    /// <summary>TMP 폰트 에셋이 있으면 그것, 없으면 원본 폰트(.ttf)로 실행 중 동적 TMP 폰트(한글 자동 추가)를 만든다. 둘 다 없으면 null.</summary>
+    public static TMP_FontAsset ResolveFont(TMP_FontAsset asset, Font source)
+    {
+        if (asset != null) return asset;
+        if (source == null) return null;
+        if (!dynamicFonts.TryGetValue(source, out TMP_FontAsset font) || font == null)
+        {
+            font = TMP_FontAsset.CreateFontAsset(source);
+            dynamicFonts[source] = font;
+        }
+        return font;
+    }
+
+    /// <summary>대사 글꼴(플레이어 대사면 플레이어 글꼴). 지정이 없으면 본문 글꼴.</summary>
+    public static TMP_FontAsset DialogueFont(bool player)
+    {
+        TMP_FontAsset font = player ? ResolveFont(Settings.playerDialogueFont, Settings.playerDialogueSourceFont) : null;
+        if (font == null) font = ResolveFont(Settings.dialogueFont, Settings.dialogueSourceFont);
+        return font != null ? font : BodyFont;
+    }
+
     public static TMP_FontAsset TitleFont => Settings.titleFont != null ? Settings.titleFont : BodyFont;
 
     public static Canvas CreateOverlayCanvas(string name, int sortingOrder, Transform parent = null)
