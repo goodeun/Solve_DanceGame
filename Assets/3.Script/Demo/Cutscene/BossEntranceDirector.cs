@@ -40,6 +40,8 @@ public class BossEntranceDirector : MonoBehaviour
     [SerializeField, Min(0f)] private float pushStrength = 1.3f;
     [SerializeField, Min(0.1f)] private float pushSpeed = 8f;
     [SerializeField] private int randomSeed = 7;
+    [Tooltip("카메라 동선·카메라→보스 시선 구간에서 관객을 비우는 폭(라이벌 키 배수). 보스가 지나가는 길목 관객은 남긴다")]
+    [SerializeField, Min(0f)] private float cameraClearance = 0.5f;
 
     [Header("Tilt-up Shot (발 → 머리 롱샷)")]
     [Tooltip("틸트업을 할 컷씬 카메라 이름")]
@@ -112,7 +114,8 @@ public class BossEntranceDirector : MonoBehaviour
     private CinemachineBrain brain;
     // 샷 방향(컷씬 시작 때 한 번 정함). 보스가 경로 모퉁이에서 방향을 틀거나 도착해 돌아서도 카메라가 휘둘리지 않게.
     private Vector3 shotForward = Vector3.back;   // 클로즈업: 멈춘 뒤 바라보는 방향
-    private Vector3 tiltForward = Vector3.back;   // 롱샷: 걸어오는 방향과 멈춘 뒤 방향의 중간(걷는 동안·멈춘 뒤 모두 얼굴이 보이게)
+    private Vector3 tiltForward = Vector3.back;
+    private Vector3 walkSide = Vector3.right;     // 걷는 방향의 옆(관객은 이 축으로만 밀린다)   // 롱샷: 걸어오는 방향과 멈춘 뒤 방향의 중간(걷는 동안·멈춘 뒤 모두 얼굴이 보이게)
     private Vector3 tiltCamPos;
     private bool tiltCamPlaced;
     [Tooltip("롱샷 카메라가 보스 위치를 따라가는 부드러움(클수록 바로 따라감)")]
@@ -163,10 +166,11 @@ public class BossEntranceDirector : MonoBehaviour
         tiltCamera = StageFace.FindByName(tiltCameraName, transform);
         closeCamera = StageFace.FindByName(closeCameraName, transform);
         face = FindFace();
+        shotForward = ShotForward(out Vector3 walkDir);
+        walkSide = Vector3.Cross(Vector3.up, walkDir).normalized;
+        tiltForward = (shotForward + walkDir).sqrMagnitude > 0.01f ? (shotForward + walkDir).normalized : shotForward;
         SpawnCrowd();
         if (useLights) BuildLights();
-        shotForward = ShotForward(out Vector3 walkDir);
-        tiltForward = (shotForward + walkDir).sqrMagnitude > 0.01f ? (shotForward + walkDir).normalized : shotForward;
         tiltCamPlaced = false;
         if (hardCutBetweenShots) SetHardCut(true);
     }
@@ -209,14 +213,23 @@ public class BossEntranceDirector : MonoBehaviour
 
         var random = new System.Random(randomSeed);
         Vector3 lookTarget = path[path.Count - 1] + (path[path.Count - 1] - path[0]);
+        List<(Vector3 from, Vector3 to)> sightLines = CameraSightLines(path);
         for (int i = 0; i < crowdCount; i++)
         {
-            float along = Mathf.Lerp(crowdRange.x, crowdRange.y, (i + (float)random.NextDouble()) / crowdCount);
-            Vector3 p = Sample(path, along, out Vector3 dir);
-            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
-            // 가운데(라이벌이 지나갈 길)에도 몇 명 서 있게 해서 밀치고 나오게 한다
-            float lateral = ((float)random.NextDouble() * 2f - 1f) * crowdWidth * 0.5f * walkerHeight;
-            Vector3 pos = p + side * lateral + dir * ((float)random.NextDouble() - 0.5f) * walkerHeight * 0.3f;
+            // 카메라 동선·시선을 가리지 않는 자리를 몇 번까지 다시 뽑는다
+            Vector3 pos = default;
+            bool placed = false;
+            for (int attempt = 0; attempt < 16 && !placed; attempt++)
+            {
+                float along = Mathf.Lerp(crowdRange.x, crowdRange.y, (i + (float)random.NextDouble()) / crowdCount);
+                Vector3 p = Sample(path, along, out Vector3 dir);
+                Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+                // 가운데(라이벌이 지나갈 길)에도 몇 명 서 있게 해서 밀치고 나오게 한다
+                float lateral = ((float)random.NextDouble() * 2f - 1f) * crowdWidth * 0.5f * walkerHeight;
+                pos = p + side * lateral + dir * ((float)random.NextDouble() - 0.5f) * walkerHeight * 0.3f;
+                placed = !BlocksCamera(pos, sightLines);
+            }
+            if (!placed) continue;
 
             GameObject member = Instantiate(audiencePrefab, crowdRoot.transform);
             member.transform.position = pos;
@@ -224,6 +237,9 @@ public class BossEntranceDirector : MonoBehaviour
             facing.y = 0f;
             if (facing.sqrMagnitude > 0.001f) member.transform.rotation = Quaternion.LookRotation(facing) * Quaternion.Euler(0f, (float)random.NextDouble() * 50f - 25f, 0f);
             foreach (MonoBehaviour mb in member.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
+            // 물리로 서로·카메라·보스를 밀지 않게
+            foreach (Rigidbody rb in member.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
+            foreach (Collider col in member.GetComponentsInChildren<Collider>(true)) DestroyImmediate(col);
 
             crowd.Add(new CrowdMember
             {
@@ -245,6 +261,43 @@ public class BossEntranceDirector : MonoBehaviour
         }
     }
 
+    /// <summary>롱샷 카메라가 지나갈 자리와, 그 카메라에서 보스까지의 시선(보스 바로 앞 길목은 제외).</summary>
+    private List<(Vector3 from, Vector3 to)> CameraSightLines(List<Vector3> path)
+    {
+        var lines = new List<(Vector3, Vector3)>();
+        Vector3 side = Vector3.Cross(Vector3.up, tiltForward);
+        Vector3 offset = tiltForward * cameraAhead * walkerHeight + side * cameraSide * walkerHeight;
+        float skip = 0.35f * walkerHeight; // 보스 바로 앞 길목(밀치고 나오는 관객 자리)은 남긴다
+        Vector3 previousCam = Vector3.zero;
+        for (int k = 0; k <= 24; k++)
+        {
+            Vector3 q = Sample(path, k / 24f, out _);
+            Vector3 cam = q + offset;
+            Vector3 toCam = cam - q;
+            toCam.y = 0f;
+            Vector3 start = q + (toCam.sqrMagnitude > 0.0001f ? toCam.normalized * Mathf.Min(skip, toCam.magnitude) : Vector3.zero);
+            lines.Add((start, cam));
+            if (k > 0) lines.Add((previousCam, cam)); // 카메라 이동 동선
+            previousCam = cam;
+        }
+        return lines;
+    }
+
+    private bool BlocksCamera(Vector3 position, List<(Vector3 from, Vector3 to)> lines)
+    {
+        float clearance = cameraClearance * walkerHeight;
+        var p = new Vector2(position.x, position.z);
+        foreach (var (from, to) in lines)
+        {
+            var a = new Vector2(from.x, from.z);
+            var b = new Vector2(to.x, to.z);
+            Vector2 ab = b - a;
+            float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            if (Vector2.Distance(p, a + ab * t) < clearance) return true;
+        }
+        return false;
+    }
+
     private void UpdateCrowd()
     {
         float radius = pushRadius * walkerHeight;
@@ -258,8 +311,9 @@ public class BossEntranceDirector : MonoBehaviour
             float d = from.magnitude;
             if (d < radius)
             {
-                // 라이벌 반대쪽으로 밀려난다(밀린 만큼은 그대로 남는다)
-                Vector3 dir = d > 0.001f ? from / d : Vector3.right;
+                // 라이벌 진행 방향의 양옆으로만 밀려난다(앞쪽 카메라 동선으로 밀려 들어오지 않게). 밀린 만큼은 그대로 남는다.
+                float sideSign = Vector3.Dot(from, walkSide) >= 0f ? 1f : -1f;
+                Vector3 dir = walkSide * sideSign;
                 m.offset += dir * (radius - d) * pushStrength * Mathf.Clamp01(pushSpeed * dt);
                 if (!m.reacted)
                 {
