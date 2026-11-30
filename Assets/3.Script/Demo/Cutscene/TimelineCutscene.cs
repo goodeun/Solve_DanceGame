@@ -17,6 +17,8 @@ using UnityEngine.UI;
 /// 만드는 방법은 CUTSCENE_GUIDE.md 참고. 메뉴 Solve/Demo/Create Boss Intro Cutscene으로 기본 틀을 만들 수 있다.
 /// </summary>
 [RequireComponent(typeof(PlayableDirector))]
+// 경로 이동(Moves)을 먼저 적용해야 BossEntranceDirector(-50)·Cinemachine이 옮겨진 위치를 본다.
+[DefaultExecutionOrder(-60)]
 public class TimelineCutscene : MonoBehaviour
 {
     [Serializable]
@@ -259,6 +261,23 @@ public class TimelineCutscene : MonoBehaviour
         // 컷씬이 끝나 마지막 장면에서 멈춰 있는 동안(Finish 전)에도 위치를 유지한다.
         if (finished || director == null) return;
         ApplyMoves(director.time);
+    }
+
+    /// <summary>경로 이동(Moves)으로 계산된 target의 현재 위치·회전(Timeline 애니메이션이 덮어쓰기 전 값).</summary>
+    public bool TryGetMovedPose(Transform target, out Vector3 position, out Quaternion rotation)
+    {
+        position = default;
+        rotation = default;
+        if (target == null || director == null) return false;
+        foreach (PathMove move in moves)
+        {
+            if (move == null || move.target != target || move.points == null || move.points.Length == 0) continue;
+            float t = Mathf.Clamp01((float)((director.time - move.startTime) / move.duration));
+            position = Evaluate(move.points, DOVirtual.EasedValue(0f, 1f, t, move.ease), out _);
+            rotation = move.hasRotation ? move.rotation : target.rotation;
+            return true;
+        }
+        return false;
     }
 
     private void ApplyMoves(double time)

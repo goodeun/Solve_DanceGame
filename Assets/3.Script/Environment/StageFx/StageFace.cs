@@ -85,6 +85,13 @@ public struct StageFace
     /// 메시가 Read/Write 꺼져 있으면 false(→ TryGetFacing 상자 근사를 쓰면 된다).
     /// </summary>
     public static bool TryBuildFrontFace(Transform target, Vector3 viewer, float offset, out Mesh faceMesh, out StageFace face)
+        => TryBuildFrontFace(target, viewer, offset, false, out faceMesh, out face);
+
+    /// <param name="largestPlane">
+    /// true면 앞을 향한 평면들(깊이별로 묶음) 중 가장 넓은 평면을 고른다. 모니터처럼 테두리(베젤)가 화면보다 살짝 튀어나온 모델에서
+    /// 테두리 대신 안쪽 화면에 맞추기 위함. false면 가장 바깥 평면.
+    /// </param>
+    public static bool TryBuildFrontFace(Transform target, Vector3 viewer, float offset, bool largestPlane, out Mesh faceMesh, out StageFace face)
     {
         faceMesh = null;
         face = default;
@@ -120,11 +127,37 @@ public struct StageFace
 
         // 2) 그중 가장 바깥 평면(앞면)만. 두께의 일부 이내면 같은 면으로 본다.
         float thickness = Mathf.Max(0.0001f, (target.TransformVector(mesh.bounds.size)).magnitude * 0.02f);
+
+        float chosenPlane = bestPlane;
+        // 베젤과 화면의 깊이 차가 작아도 나뉘도록 묶음 기준은 촘촘하게
+        float clusterTolerance = thickness * 0.15f;
+        if (largestPlane)
+        {
+            // 깊이가 비슷한 삼각형끼리 묶어 넓이를 더하고, 가장 넓은 묶음의 깊이를 고른다.
+            var clusters = new List<(float plane, float area)>();
+            for (int k = 0; k < picked.Count; k++)
+            {
+                int i = picked[k];
+                Vector3 a = target.TransformPoint(verts[tris[i]]);
+                Vector3 b = target.TransformPoint(verts[tris[i + 1]]);
+                Vector3 c = target.TransformPoint(verts[tris[i + 2]]);
+                float area = Vector3.Cross(b - a, c - a).magnitude * 0.5f;
+                int found = -1;
+                for (int m = 0; m < clusters.Count; m++)
+                    if (Mathf.Abs(clusters[m].plane - planeOf[k]) <= clusterTolerance) { found = m; break; }
+                if (found < 0) clusters.Add((planeOf[k], area));
+                else clusters[found] = (clusters[found].plane, clusters[found].area + area);
+            }
+            float bestArea = -1f;
+            foreach (var cl in clusters)
+                if (cl.area > bestArea) { bestArea = cl.area; chosenPlane = cl.plane; }
+        }
+
         var front = new List<int>();
         Vector3 normalSum = Vector3.zero;
         for (int k = 0; k < picked.Count; k++)
         {
-            if (planeOf[k] < bestPlane - thickness) continue;
+            if (largestPlane ? Mathf.Abs(planeOf[k] - chosenPlane) > clusterTolerance : planeOf[k] < bestPlane - thickness) continue;
             int i = picked[k];
             front.Add(i);
             Vector3 a = target.TransformPoint(verts[tris[i]]);

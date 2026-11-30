@@ -51,11 +51,27 @@ public class FloorLightPillar : MonoBehaviour
     public bool IsActive => active;
 
     /// <summary>코드에서 붙일 때 모양 설정(객석 빛기둥 등). 처음 켜지기 전에 부른다.</summary>
-    public void Configure(bool matchKnee, float heightPerFootprint, float insetRatio)
+    public void Configure(bool matchKnee, float heightPerFootprint, float insetRatio, bool boxOutline = false, float intensityScale = 1f)
     {
         matchPlayerKnee = matchKnee;
         heightMultiplier = Mathf.Max(0.01f, heightPerFootprint);
         inset = Mathf.Clamp(insetRatio, 0.5f, 1f);
+        useBoxOutline = boxOutline;
+        intensity *= intensityScale;
+        burstIntensity *= intensityScale;
+    }
+
+    // true면 메시 외곽 대신 메시 상자의 윗면 사각형(네모)을 테두리로 쓴다(객석처럼 모양이 복잡한 입체용).
+    private bool useBoxOutline;
+    private bool hasBoxOverride;
+    private Bounds boxOverride;
+
+    /// <summary>네모 테두리로 쓸 상자를 직접 지정(이 오브젝트 로컬 좌표). 객석처럼 메시 여러 개를 합친 범위.</summary>
+    public void SetBox(Bounds localBounds)
+    {
+        useBoxOutline = true;
+        hasBoxOverride = true;
+        boxOverride = localBounds;
     }
 
     /// <summary>기둥이 솟을 때(색). 같은 마디에서 다시 눌려도 호출된다.</summary>
@@ -156,9 +172,10 @@ public class FloorLightPillar : MonoBehaviour
         if (shader == null) shader = Resources.Load<Shader>("Shaders/SolveLightPillar");
         if (shader == null) shader = Shader.Find("Solve/LightPillar");
         Mesh source = GetComponent<MeshFilter>().sharedMesh;
-        if (shader == null || source == null || !source.isReadable) return false;
+        if (shader == null) return false;
+        if (!hasBoxOverride && (source == null || (!useBoxOutline && !source.isReadable))) return false;
 
-        Mesh mesh = BuildPillarMesh(source);
+        Mesh mesh = useBoxOutline ? BuildBoxPillarMesh(source) : BuildPillarMesh(source);
         if (mesh == null) return false;
 
         var go = new GameObject("LightPillar");
@@ -202,6 +219,59 @@ public class FloorLightPillar : MonoBehaviour
 
         y = kneeY;
         return true;
+    }
+
+    /// <summary>메시 상자(bounds) 윗면의 네모 테두리를 안쪽으로 inset만큼 들여 벽 4장을 세운다.</summary>
+    private Mesh BuildBoxPillarMesh(Mesh source)
+    {
+        Bounds b = hasBoxOverride ? boxOverride : source.bounds;
+        // 로컬 축 중 월드 위와 가장 가까운 축 = 높이 축(FBX가 -90도 회전돼 있어도 맞게)
+        Vector3 localUpDir = transform.InverseTransformDirection(Vector3.up);
+        int upAxis = 0;
+        for (int i = 1; i < 3; i++) if (Mathf.Abs(localUpDir[i]) > Mathf.Abs(localUpDir[upAxis])) upAxis = i;
+        float upSign = Mathf.Sign(localUpDir[upAxis]);
+        int a1 = (upAxis + 1) % 3, a2 = (upAxis + 2) % 3;
+
+        Vector3 c = b.center;
+        Vector3 top = c;
+        top[upAxis] = c[upAxis] + b.extents[upAxis] * upSign;
+        Vector3 e1 = Vector3.zero, e2 = Vector3.zero;
+        e1[a1] = b.extents[a1] * inset;
+        e2[a2] = b.extents[a2] * inset;
+        Vector3[] corners = { top - e1 - e2, top + e1 - e2, top + e1 + e2, top - e1 + e2 };
+
+        // 폭(월드)·기둥 높이
+        float w1 = transform.TransformVector(e1 * 2f / inset).magnitude;
+        float w2 = transform.TransformVector(e2 * 2f / inset).magnitude;
+        float height = Mathf.Max(w1, w2) * heightMultiplier;
+        WorldHeight = height;
+        Vector3 localUp = transform.InverseTransformVector(Vector3.up * height);
+
+        var outVerts = new List<Vector3>();
+        var outUv = new List<Vector2>();
+        var outTris = new List<int>();
+        float perimeter = 0f;
+        for (int i = 0; i < 4; i++) perimeter += Vector3.Distance(corners[i], corners[(i + 1) % 4]);
+        float u = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 p0 = corners[i], p1 = corners[(i + 1) % 4];
+            float u1 = u + Vector3.Distance(p0, p1) / Mathf.Max(0.0001f, perimeter);
+            int start = outVerts.Count;
+            outVerts.Add(p0); outUv.Add(new Vector2(u, 0f));
+            outVerts.Add(p1); outUv.Add(new Vector2(u1, 0f));
+            outVerts.Add(p1 + localUp); outUv.Add(new Vector2(u1, 1f));
+            outVerts.Add(p0 + localUp); outUv.Add(new Vector2(u, 1f));
+            outTris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+            u = u1;
+        }
+
+        var mesh = new Mesh { name = "LightPillarBox" };
+        mesh.SetVertices(outVerts);
+        mesh.SetUVs(0, outUv);
+        mesh.SetTriangles(outTris, 0);
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     /// <summary>원본 메시의 외곽 모서리(삼각형 하나에만 속한 변)를 위로 밀어 올려 벽을 만든다.</summary>

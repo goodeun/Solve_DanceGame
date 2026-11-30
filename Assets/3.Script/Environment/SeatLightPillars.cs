@@ -12,6 +12,8 @@ public class SeatLightPillars : MonoBehaviour
     [SerializeField, Min(0.05f)] private float heightPerWidth = 0.55f;
     [Tooltip("객석 테두리에서 안쪽으로 들이는 정도(1 = 테두리 그대로)")]
     [SerializeField, Range(0.5f, 1f)] private float inset = 0.82f;
+    [Tooltip("밝기 배수(바닥 빛기둥 대비). 기둥이 크니 낮게")]
+    [SerializeField, Range(0.05f, 1.5f)] private float intensityScale = 0.35f;
     [SerializeField] private Color fallbackColor = new Color(1f, 0.2f, 0.8f, 1f);
 
     private StageController stage;
@@ -31,11 +33,14 @@ public class SeatLightPillars : MonoBehaviour
         {
             StageVisual seat = stage.GetSeat(i);
             if (seat == null) continue;
-            MeshFilter top = LargestMesh(seat.transform);
-            if (top == null) continue;
-            FloorLightPillar pillar = top.GetComponent<FloorLightPillar>();
-            if (pillar == null) pillar = top.gameObject.AddComponent<FloorLightPillar>();
-            pillar.Configure(false, heightPerWidth, inset);
+            // 객석 바닥판의 네모(객석 로컬) → 그 윗면 테두리 안쪽에 기둥
+            if (!TryGetSeatBounds(seat.transform, out Bounds local)) continue;
+            var holder = new GameObject("SeatLightPillar", typeof(MeshFilter));
+            holder.layer = seat.gameObject.layer;
+            holder.transform.SetParent(seat.transform, false);
+            FloorLightPillar pillar = holder.AddComponent<FloorLightPillar>();
+            pillar.Configure(false, heightPerWidth, inset, true, intensityScale);
+            pillar.SetBox(local);
             pillars[seat] = pillar;
         }
     }
@@ -52,7 +57,10 @@ public class SeatLightPillars : MonoBehaviour
         StageVisual seat = stage.GetSeatForKey(key);
         if (seat == null || !pillars.TryGetValue(seat, out FloorLightPillar pillar) || pillar == null) return;
 
-        Color color = PhaseController.Instance != null ? PhaseController.Instance.CurrentEmissionColor : fallbackColor;
+        // 그 객석에 입혀진 색(보스전: 라이벌/중립/플레이어 색), 없으면 페이즈 색
+        Color color;
+        if (!seat.TryGetGlowColor(out color))
+            color = PhaseController.Instance != null ? PhaseController.Instance.CurrentEmissionColor : fallbackColor;
         pillar.Rise(color);
     }
 
@@ -62,20 +70,39 @@ public class SeatLightPillars : MonoBehaviour
             if (pillar != null) pillar.Fall(success);
     }
 
-    /// <summary>객석에서 가장 큰(보이는) 메시 = 객석 바닥판.</summary>
-    private static MeshFilter LargestMesh(Transform root)
+    /// <summary>
+    /// 객석 바닥판(보이는 메시 중 가로·세로가 가장 넓고 납작한 것)의 범위(객석 루트 로컬).
+    /// 조명·장식처럼 위로 솟은 메시까지 합치면 윗면이 공중으로 올라가 기둥이 뜨므로 바닥판 하나만 쓴다.
+    /// </summary>
+    private static bool TryGetSeatBounds(Transform root, out Bounds local)
     {
-        MeshFilter best = null;
-        float bestArea = 0f;
-        foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+        local = default;
+        float bestScore = 0f;
+        foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
         {
-            var renderer = filter.GetComponent<MeshRenderer>();
-            if (renderer == null || !renderer.enabled || filter.sharedMesh == null) continue;
-            if (filter.GetComponent<FloorLightPillar>() == null && !filter.sharedMesh.isReadable) continue;
-            Bounds b = renderer.bounds;
+            if (!renderer.enabled || renderer.GetComponent<FloorLightPillar>() != null) continue;
+            var filter = renderer.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) continue;
+
+            Bounds b = LocalBounds(root, renderer.transform, filter.sharedMesh.bounds);
             float area = b.size.x * b.size.z;
-            if (area > bestArea) { bestArea = area; best = filter; }
+            float flat = b.size.y / Mathf.Max(0.0001f, Mathf.Sqrt(area)); // 납작할수록 작음
+            float score = area / (1f + flat * 4f);
+            if (score > bestScore) { bestScore = score; local = b; }
         }
-        return best;
+        return bestScore > 0f;
+    }
+
+    private static Bounds LocalBounds(Transform root, Transform t, Bounds mb)
+    {
+        Vector3 c = mb.center, e = mb.extents;
+        Bounds result = default;
+        for (int k = 0; k < 8; k++)
+        {
+            Vector3 corner = c + new Vector3((k & 1) == 0 ? -e.x : e.x, (k & 2) == 0 ? -e.y : e.y, (k & 4) == 0 ? -e.z : e.z);
+            Vector3 p = root.InverseTransformPoint(t.TransformPoint(corner));
+            if (k == 0) result = new Bounds(p, Vector3.zero); else result.Encapsulate(p);
+        }
+        return result;
     }
 }
