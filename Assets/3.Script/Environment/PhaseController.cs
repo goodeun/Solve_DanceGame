@@ -16,6 +16,10 @@ public sealed class PhaseController : MonoBehaviour
     [SerializeField] private MainFloorController mainFloorController;
     [SerializeField] private Image[] images;
 
+    [Header("Villain Image Color Cycle")]
+    [SerializeField] private bool cycleImagesDuringVillainPhase;
+    [SerializeField, Min(0.1f)] private float villainImageColorCycleInterval = 1f;
+
     [Header("Phase Buttons")]
     [SerializeField] private Button popButton;
     [SerializeField] private Button hipHopButton;
@@ -56,6 +60,7 @@ public sealed class PhaseController : MonoBehaviour
     public static PhaseController Instance { get; private set; }
 
     private Color[] phaseColors;
+    private Coroutine villainImageColorCycle;
     public Color[] phase_Colors => phaseColors;
 
     private void Awake()
@@ -98,6 +103,7 @@ public sealed class PhaseController : MonoBehaviour
         if (scoreManager != null)
             scoreManager.OnPointsAdded -= HandlePointsAdded;
         UnsubscribeFromSeatPoints();
+        StopVillainImageColorCycle();
         KillColorTweens();
         if (Instance == this)
             Instance = null;
@@ -126,14 +132,28 @@ public sealed class PhaseController : MonoBehaviour
         Color emissionColour = GetEmissionColour(phase);
         KillColorTweens();
 
-        foreach (Image image in images)
-            if (image != null)
-            {
-                if (animated && colorTransitionDuration > 0f)
-                    activeColorTweens.Add(image.DOColor(baseColour, colorTransitionDuration).SetEase(colorTransitionEase));
-                else
-                    image.color = baseColour;
-            }
+        bool cycleVillainImages = cycleImagesDuringVillainPhase && phase == Phase.Villain;
+        if (cycleVillainImages)
+        {
+            if (villainImageColorCycle == null)
+                villainImageColorCycle = StartCoroutine(CycleVillainImageColors());
+        }
+        else
+        {
+            StopVillainImageColorCycle();
+        }
+
+        if (!cycleVillainImages)
+        {
+            foreach (Image image in images)
+                if (image != null)
+                {
+                    if (animated && colorTransitionDuration > 0f)
+                        activeColorTweens.Add(image.DOColor(baseColour, colorTransitionDuration).SetEase(colorTransitionEase));
+                    else
+                        image.color = baseColour;
+                }
+        }
 
         foreach (Renderer target in renderers)
             ApplyRendererColours(target, baseColour, emissionColour, animated);
@@ -156,6 +176,47 @@ public sealed class PhaseController : MonoBehaviour
             seat.SetGlowColor(seatColor);
             mainFloorController?.SetSeatEmissionColor(i, seatColor);
         }
+    }
+
+    private IEnumerator CycleVillainImageColors()
+    {
+        int colorIndex = 0;
+        float interval = Mathf.Max(0.1f, villainImageColorCycleInterval);
+
+        while (cycleImagesDuringVillainPhase && phase == Phase.Villain && phaseColors.Length > 0)
+        {
+            KillColorTweens();
+            Color nextColor = phaseColors[colorIndex];
+            // Blend across the full cycle interval so colors continuously fade
+            // into one another instead of snapping after a short transition.
+            float transitionDuration = interval;
+
+            if (images != null)
+            {
+                foreach (Image image in images)
+                    if (image != null)
+                    {
+                        if (transitionDuration > 0f)
+                            activeColorTweens.Add(image.DOColor(nextColor, transitionDuration).SetEase(colorTransitionEase));
+                        else
+                            image.color = nextColor;
+                    }
+            }
+
+            colorIndex = (colorIndex + 1) % phaseColors.Length;
+            yield return new WaitForSecondsRealtime(interval);
+        }
+
+        villainImageColorCycle = null;
+    }
+
+    private void StopVillainImageColorCycle()
+    {
+        if (villainImageColorCycle == null)
+            return;
+
+        StopCoroutine(villainImageColorCycle);
+        villainImageColorCycle = null;
     }
 
     private void HandlePointsAdded(Keys key, int points)
