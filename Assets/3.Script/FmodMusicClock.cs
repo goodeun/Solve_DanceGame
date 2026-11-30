@@ -43,6 +43,7 @@ public class FmodMusicClock : MonoBehaviour
 
     public bool IsEnded { get; private set; }
     public bool AutoPhaseFromBpm => autoPhaseFromBpm;
+    public bool IsFmodEventPlaying => !silentClockMode && IsStarted && !IsPaused;
     /// <summary>곡이 시작되기 전의 기본 BPM(카운트다운 길이 계산용).</summary>
     public float ConfiguredBpm => bpm;
 
@@ -50,6 +51,9 @@ public class FmodMusicClock : MonoBehaviour
     private readonly ConcurrentQueue<TimelineBeatData> pendingTimelineBeats = new();
     private FMOD.Studio.EVENT_CALLBACK timelineCallback;
     private float currentTempo;
+    private bool silentClockMode;
+    private float silentClockStartTime;
+    private float silentClockPausedElapsed;
 
     public bool IsStarted { get; private set; }  = false;
     public bool IsPaused { get; private set; } = false;
@@ -76,6 +80,12 @@ public class FmodMusicClock : MonoBehaviour
 
     private void Awake()
     {
+        if (string.IsNullOrWhiteSpace(musicEventPath))
+        {
+            silentClockMode = true;
+            return;
+        }
+
         try
         {
             musicInstance = RuntimeManager.CreateInstance(musicEventPath);
@@ -97,7 +107,22 @@ public class FmodMusicClock : MonoBehaviour
 
     private void Update()
     {
-        if (!IsStarted || !musicInstance.isValid() || IsPaused) return;
+        if (!IsStarted || IsPaused) return;
+
+        if (silentClockMode)
+        {
+            float elapsed = TryGetSilentElapsedSeconds();
+            float beatDuration = BeatDurationSeconds;
+            int beatIndex = Mathf.FloorToInt(elapsed / beatDuration);
+            currentBpmDisplay = bpm;
+            currentBarDisplay = beatIndex / 4 + 1;
+            currentBeatDisplay = beatIndex % 4 + 1;
+            CurrentBeat = beatIndex;
+            CurrentBeatStartSeconds = beatIndex * beatDuration;
+            return;
+        }
+
+        if (!musicInstance.isValid()) return;
 
         if (!IsEnded)
         {
@@ -141,7 +166,18 @@ public class FmodMusicClock : MonoBehaviour
 
     public void StartMusic()
     {
-        if (IsStarted || !musicInstance.isValid()) return;
+        if (IsStarted) return;
+
+        if (silentClockMode)
+        {
+            silentClockStartTime = Time.unscaledTime - silentClockPausedElapsed;
+            IsStarted = true;
+            IsPaused = false;
+            IsEnded = false;
+            return;
+        }
+
+        if (!musicInstance.isValid()) return;
         GameSettings.EnsureAudioApplied();   // 뱅크가 늦게 로드돼 BGM 버스를 못 찾았던 경우 다시 적용
         ApplyMusicVolume();
 
@@ -159,6 +195,16 @@ public class FmodMusicClock : MonoBehaviour
     /// <summary>곡을 처음부터 다시 재생한다(튜토리얼 루프용). 게임 박 번호는 이어서 증가한다.</summary>
     public void RestartMusic()
     {
+        if (silentClockMode)
+        {
+            silentClockPausedElapsed = 0f;
+            silentClockStartTime = Time.unscaledTime;
+            IsStarted = true;
+            IsPaused = false;
+            IsEnded = false;
+            return;
+        }
+
         if (!musicInstance.isValid()) return;
 
         musicInstance.start();
@@ -169,6 +215,14 @@ public class FmodMusicClock : MonoBehaviour
 
     public void StopMusic(bool allowFadeOut = true)
     {
+        if (silentClockMode)
+        {
+            IsStarted = false;
+            IsPaused = false;
+            silentClockPausedElapsed = 0f;
+            return;
+        }
+
         if (!IsStarted || !musicInstance.isValid()) return;
 
         musicInstance.stop(allowFadeOut ? FMOD.Studio.STOP_MODE.ALLOWFADEOUT : FMOD.Studio.STOP_MODE.IMMEDIATE);
@@ -176,6 +230,17 @@ public class FmodMusicClock : MonoBehaviour
 
     public void SetPause(bool paused)
     {
+        if (silentClockMode)
+        {
+            if (!IsStarted || IsPaused == paused) return;
+            if (paused)
+                silentClockPausedElapsed = TryGetSilentElapsedSeconds();
+            else
+                silentClockStartTime = Time.unscaledTime - silentClockPausedElapsed;
+            IsPaused = paused;
+            return;
+        }
+
         if (!IsStarted || !musicInstance.isValid()) return;
 
         musicInstance.setPaused(paused);
@@ -216,6 +281,13 @@ public class FmodMusicClock : MonoBehaviour
     public bool TryGetElapsedSeconds(out float elapsedSeconds)
     {
         elapsedSeconds = 0f;
+        if (silentClockMode)
+        {
+            if (!IsStarted) return false;
+            elapsedSeconds = TryGetSilentElapsedSeconds();
+            return true;
+        }
+
         if (!musicInstance.isValid())
             return false;
 
@@ -227,6 +299,10 @@ public class FmodMusicClock : MonoBehaviour
         elapsedSeconds = positionMilliseconds / 1000f + beatOffsetSeconds;
         return true;
     }
+
+    private float TryGetSilentElapsedSeconds() => IsPaused
+        ? silentClockPausedElapsed
+        : Time.unscaledTime - silentClockStartTime;
 
     private void OnDestroy()
     {

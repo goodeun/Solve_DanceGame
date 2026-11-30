@@ -976,7 +976,7 @@ Transform:
   m_GameObject: {fileID: 687786066}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -29.28, y: 2.9, z: 20.98}
+  m_LocalPosition: {x: -27.78, y: 2.9, z: 20.98}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1342,7 +1342,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FmodMusicClock
   autoStart: 1
   phase: {fileID: 627529760}
-  musicEventPath: 'event:/RetroVision - Puzzle (2024 Edit) [NCS Release]'
+  musicEventPath: event:/Villain Stage
   beatOffsetSeconds: 0
   bpm: 128
   autoPhaseFromBpm: 0
@@ -2675,7 +2675,7 @@ MonoBehaviour:
   cameraClearance: 0.5
   tiltCameraName: Cam1_Wide
   tiltStart: 0
-  tiltDuration: 5.6
+  tiltDuration: 6.5
   cameraAhead: 1.5
   cameraHeight: 0.12
   cameraEndHeight: 0.8
@@ -2686,8 +2686,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 1.3
-      outSlope: 1.3
+      inSlope: 0
+      outSlope: 0
       tangentMode: 0
       weightedMode: 0
       inWeight: 0

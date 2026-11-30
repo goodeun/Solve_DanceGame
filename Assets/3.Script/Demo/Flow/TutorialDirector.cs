@@ -248,6 +248,11 @@ public class TutorialDirector : MonoBehaviour
 
     private void PlayClick(bool accent)
     {
+        // The tutorial's FMOD metronome track already contains its own clicks.
+        // Do not stack the generated click on top of that track.
+        if (musicClock != null && musicClock.IsFmodEventPlaying)
+            return;
+
         if (!string.IsNullOrEmpty(metronomeEvent))
         {
             GameSettings.PlaySfx(metronomeEvent);

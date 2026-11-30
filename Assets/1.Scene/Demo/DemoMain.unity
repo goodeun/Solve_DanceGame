@@ -1057,7 +1057,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FmodMusicClock
   autoStart: 1
   phase: {fileID: 627529760}
-  musicEventPath: 'event:/RetroVision - Puzzle (2024 Edit) [NCS Release]'
+  musicEventPath: 'event:/Main Stage'
   beatOffsetSeconds: 0
   bpm: 128
   autoPhaseFromBpm: 1
