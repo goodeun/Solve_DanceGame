@@ -120,10 +120,10 @@ public class MonitorHologramJudge : MonoBehaviour
     {
         Transform monitor = StageFace.FindByName(monitorName);
         Vector3 viewer = StageFace.ViewerPosition();
-        // 실제 화면 앞면 삼각형 범위로 크기를 맞춘다(실패하면 상자 근사).
+        // 실제 화면(앞을 향한 가장 넓은 평면 = 베젤 안쪽 화면) 범위로 크기를 맞춘다(실패하면 상자 근사).
         StageFace face = default;
         bool ok = monitor != null
-            && (StageFace.TryBuildFrontFace(monitor, viewer, 0f, out Mesh unused, out face) || StageFace.TryGetFacing(monitor, viewer, out face));
+            && (StageFace.TryBuildFrontFace(monitor, viewer, 0f, true, out Mesh unused, out face) || StageFace.TryGetFacing(monitor, viewer, out face));
         if (!ok)
         {
             Debug.LogWarning($"MonitorHologramJudge: '{monitorName}'을(를) 찾지 못해 모니터 홀로그램을 만들지 않았어요.", this);

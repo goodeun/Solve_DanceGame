@@ -169,7 +169,9 @@ public class BossEntranceDirector : MonoBehaviour
         if (keyLight != null) Destroy(keyLight.gameObject);
         if (faceLight != null) Destroy(faceLight.gameObject);
         keyLight = faceLight = null;
-        SetHardCut(false);
+        // 게임 카메라로 돌아가는 순간도 컷으로 넘기고(휙 미끄러지는 블렌드 없음), 그 뒤에 원래 블렌드로 복구
+        if (isActiveAndEnabled) StartCoroutine(RestoreBlendAfterCut());
+        else SetHardCut(false);
     }
 
     private void LateUpdate()
@@ -317,6 +319,13 @@ public class BossEntranceDirector : MonoBehaviour
         forward.y = 0f;
         if (forward.sqrMagnitude < 0.001f) forward = Vector3.back;
         forward.Normalize();
+    }
+
+    private System.Collections.IEnumerator RestoreBlendAfterCut()
+    {
+        yield return null;
+        yield return null;
+        SetHardCut(false);
     }
 
     private void SetHardCut(bool on)
